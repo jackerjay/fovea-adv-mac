@@ -19,7 +19,7 @@ import desktop_recovery
 DESKTOP = ROOT / "desktop"
 STAGE = ROOT / ".build/desktop"
 CONFIG = json.loads((DESKTOP / "tauri.conf.json").read_text())
-BUILD = "49"
+BUILD = "50"
 
 
 def prepare():
@@ -49,7 +49,7 @@ def run(*args, **kw):
     subprocess.run(args, cwd=ROOT, check=True, **kw)
 
 
-def package(debug):
+def package(debug, *, without_recovery=False):
     mode = "debug" if debug else "release"
     profile = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / ".build/cargo")) / mode
     run("cargo", "build", "--locked", "--offline", "-p", "fovea-adv-desktop",
@@ -58,6 +58,8 @@ def package(debug):
     appname = CONFIG["productName"]
     version = CONFIG["version"]
     destination = STAGE / mode if debug else ROOT / "outputs/macos" / f"{version}-{BUILD}-preview"
+    if without_recovery:
+        destination = destination.with_name(destination.name + "-standard")
     destination.mkdir(parents=True, exist_ok=True)
     final = destination / (appname + ".app")
     if CONFIG["identifier"] != "com.fovea.adv.preview" or final.is_symlink():
@@ -79,7 +81,8 @@ def package(debug):
         if arch not in {"arm64", "x86_64"}:
             raise ValueError("Unknown speech helper architecture")
         notices(res, arch, STAGE / "ui")
-        desktop_recovery.prepare(res / "recovery", required=not debug)
+        if not without_recovery:
+            desktop_recovery.prepare(res / "recovery", required=not debug)
         run("xcrun", "swiftc", "-parse-as-library", "-O", "-target", f"{arch}-apple-macosx14.0",
             ROOT / "mac/app/Transcribe.swift", "-o", speech)
         if not debug:
@@ -119,7 +122,10 @@ def package(debug):
 
 def verify(binary, args):
     resources = binary.parents[1] / "Resources/recovery"
-    if resources.exists() or not getattr(args, "debug", False):
+    if getattr(args, "without_recovery", False):
+        if resources.is_symlink() or resources.exists():
+            raise ValueError("Unexpected recovery payload in standard package")
+    elif resources.exists() or not getattr(args, "debug", False):
         desktop_recovery.validate(resources)
         run(binary, "--verify-recovery", timeout=10)
     if args.verify_isolated:
@@ -138,6 +144,8 @@ def archive(binary, args, *, signer=None):
     if arch not in {"arm64", "x86_64"}:
         raise ValueError("Unknown preview architecture")
     channel = 'preview-developer-id' if signer and not signer.local else 'preview'
+    if getattr(args, 'without_recovery', False):
+        channel += '-standard'
     name = f"Fovea-ADV-{CONFIG['version']}-{BUILD}-{channel}-{arch}.zip"
     with TemporaryDirectory(dir=app.parent) as tmp:
         zipfile = Path(tmp) / name
@@ -167,6 +175,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets-only", action="store_true")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--without-recovery", action="store_true", help="standard package for devices already running Fovea ADV")
     parser.add_argument("--archive", action="store_true", help="zip, extract and revalidate the release build")
     parser.add_argument("--verify-isolated", action="store_true", help="hidden webview with a synthetic Rust peer in a disposable home")
     parser.add_argument("--verify-live", action="store_true", help="hidden read-only audit of an existing paired service")
@@ -177,7 +186,7 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.archive and args.debug:
         parser.error("Use --archive only for release builds")
-    binary = package(args.debug)
+    binary = package(args.debug, without_recovery=args.without_recovery)
     verify(binary, args)
     if args.archive:
         archive(binary, args)

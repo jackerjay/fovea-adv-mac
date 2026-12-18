@@ -1,0 +1,54 @@
+name: Mac preview
+on:
+  push:
+    branches: ['codex/main']
+  pull_request:
+    branches: ['codex/main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MACOSX_DEPLOYMENT_TARGET: '14.0'
+  RUSTUP_TOOLCHAIN: '1.99.1'
+
+jobs:
+  macos:
+    name: macOS arm64 · ${{ matrix.task }}
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [test, package]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare the toolchain and locked dependencies
+        run: |
+          test "$(uname -m)" = arm64
+          xcrun --show-sdk-version
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy --no-self-update
+          cargo fetch --locked
+      - name: Test the desktop app and device service
+        if: matrix.task == 'test'
+        run: sh scripts/check_desktop.sh
+      - name: Build and verify the standard preview
+        if: matrix.task == 'package'
+        run: |
+          python3 scripts/build_desktop.py --without-recovery --archive
+          mkdir artifact
+          cp outputs/macos/*-preview-standard/*-preview-standard-arm64.zip{,.sha256} artifact/
+          cd artifact
+          shasum -a 256 -c *.sha256
+          echo "$GITHUB_SHA" > source.txt
+      - name: Upload the verified preview and checksum
+        if: matrix.task == 'package' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fovea-adv-macos-arm64-${{ github.sha }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 14
