@@ -1,12 +1,21 @@
-# Fovea ADV for Mac
+<p align="center">
+  <img src="desktop/icons/icon.png" width="132" height="132" alt="Fovea ADV">
+</p>
 
-Turn your **Cardputer ADV** into a pocket keyboard and push-to-talk mic for your Mac. Set up shortcuts, dictate into your favorite apps and glance at the tiny screen to see when Codex needs you.
+<h1 align="center">Fovea ADV for Mac</h1>
 
-[Download Mac Preview 0.5.0 (50)](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip) · [Device firmware](https://github.com/jackerjay/fovea-adv-firmware) · [Changelog](CHANGELOG.md)
+<p align="center">Customize your Cardputer ADV, hold G0 to dictate and follow Codex on the tiny screen.</p>
 
-*Apple Silicon · macOS 14 or later · Not notarized by Apple*
+<p align="center">
+  <a href="https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip">Download 0.5.0 Preview (50)</a> &nbsp;·&nbsp; <a href="https://github.com/jackerjay/fovea-adv-firmware">Firmware</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+  <br>
+  Apple Silicon · macOS 14 or later · Not notarized by Apple
+</p>
 
-![The Mac key editor with the Cardputer ADV’s Alt key mapped to Command](docs/images/mac-keyboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-keyboard-dark.png">
+  <img src="docs/images/mac-keyboard.png" width="100%" alt="The Mac key editor with the Cardputer ADV’s Alt key mapped to Command">
+</picture>
 
 ## Make the keyboard yours
 
@@ -16,7 +25,10 @@ Click a key on the picture of the device, assign a shortcut and try it in **Test
 
 Put the cursor in a note or a message. Hold **G0** on the ADV, speak, then release. Your dictation app turns the audio into text. **Typeless** mode taps the shortcut once to start and again to stop. **Hold** mode keeps the shortcut down while you speak.
 
-![Voice input with the ADV 2ch microphone, Typeless mode and Control–Option–V shortcut](docs/images/mac-voice.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-voice-dark.png">
+  <img src="docs/images/mac-voice.png" width="100%" alt="Voice input with the ADV 2ch microphone, Typeless mode and Control–Option–V shortcut">
+</picture>
 
 Dictation history is off by default. If you enable it, Fovea ADV saves transcribed text locally. Copying new transcripts to a microSD card requires a separate opt-in.
 
