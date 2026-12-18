@@ -185,7 +185,8 @@ extension UpdateSession {
         let address = NSTextField(string: source)
         address.placeholderString = "https://…/"
         address.setAccessibilityLabel(t("HTTPS 目录", "HTTPS directory"))
-        address.lineBreakMode = .byTruncatingHead
+        address.lineBreakMode = .byTruncatingMiddle
+        address.font = .systemFont(ofSize: 12)
         let tracks = NSPopUpButton()
         tracks.addItems(withTitles: [t("发布版", "Release"), t("候选版", "Preview")])
         tracks.selectItem(at: track == .tested ? 0 : 1)
@@ -194,7 +195,7 @@ extension UpdateSession {
         form.orientation = .vertical
         form.alignment = .leading
         form.spacing = 10
-        address.widthAnchor.constraint(equalToConstant: 438).isActive = true
+        address.widthAnchor.constraint(equalToConstant: 566).isActive = true
         form.frame.size = form.fittingSize
         dialog.accessoryView = form
         dialog.window.initialFirstResponder = address

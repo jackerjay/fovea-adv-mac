@@ -33,7 +33,10 @@ if [ "$(uname -s)" = Darwin ] && [ -f firmware/DotADV/Desk.hpp ]; then
     clang++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/DotADV tests/upgrade.cpp -o .build/host-upgrade
     cargo test --offline --locked -p fovea-adv-core --features firmware-tests --lib cpp_apply_large_image_then_observe_reboot
     cargo test --offline --locked -p fovea-adv-core --features firmware-tests --test firmware
-    fixture="$PWD/outputs/firmware/0.4.10-2026121802/Fovea-ADV-0.4.10.fadv"
+    fixture="$PWD/outputs/firmware/0.4.10-2026121803/Fovea-ADV-0.4.10.fadv"
+    if [ ! -f "$fixture" ]; then
+        fixture="$PWD/outputs/firmware/0.4.10-2026121802/Fovea-ADV-0.4.10.fadv"
+    fi
     if [ ! -f "$fixture" ]; then
         fixture="$PWD/outputs/firmware/0.4.9-2026121801/Fovea-ADV-0.4.9.fadv"
     fi
