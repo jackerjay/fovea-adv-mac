@@ -7,7 +7,7 @@
 <p align="center">Customize your Cardputer ADV, hold G0 to dictate and follow Codex on the tiny screen.</p>
 
 <p align="center">
-  <a href="https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip">Download 0.5.0 Preview (50)</a> &nbsp;·&nbsp; <a href="https://github.com/jackerjay/fovea-adv-firmware">Firmware</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+  <a href="https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg">Download DMG · 0.5.0 Preview (51)</a> &nbsp;·&nbsp; <a href="https://github.com/jackerjay/fovea-adv-firmware">Firmware</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
   <br>
   Apple Silicon · macOS 14 or later · Not notarized by Apple
 </p>
@@ -43,13 +43,15 @@ Dictation history is off by default. If you enable it, Fovea ADV saves transcrib
 
 You’ll need an Apple Silicon Mac running macOS 14 or later and a Cardputer ADV running [Fovea ADV firmware](https://github.com/jackerjay/fovea-adv-firmware). The standard preview supports firmware updates on compatible devices. First installation, migration and rescue need separate images.
 
-[Download the Mac ZIP](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip) and the [matching checksum](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip.sha256). In the download folder, run the command below, then unzip the app.
+[Download the Mac DMG](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg) and the [matching checksum](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg.sha256). Run the command below in the download folder. Once verified, open the disk image and drag **Fovea ADV Preview** to Applications. If you already have the app, quit it first and replace the copy in the same folder.
 
 ```sh
-shasum -a 256 -c Fovea-ADV-0.5.0-50-preview-standard-arm64.zip.sha256
+shasum -a 256 -c Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg.sha256
 ```
 
-The [preview](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.50) uses an ad hoc signature. macOS may block it from opening.
+The [preview](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.51) uses an ad hoc signature. macOS may block it from opening.
+
+Open **Settings → Software updates** to check for Mac and firmware releases separately. Firmware checks work without a device. Connect the matched ADV over USB and check again to download and review a signed update.
 
 ## Connect your ADV
 
@@ -61,15 +63,18 @@ The [preview](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-pre
 <details>
 <summary>Build from source on Apple Silicon</summary>
 
-Install Xcode with the macOS 26 SDK, Python 3 and Rust 1.99.1 with rustfmt and Clippy. Run the following from the repository root.
+Install Xcode with the macOS 26 SDK, Python 3.11 or later and Rust 1.99.1 with rustfmt and Clippy. Run the following from the repository root.
 
 ```sh
 cargo fetch --locked
 sh scripts/check_desktop.sh
-python3 scripts/build_desktop.py --without-recovery --archive
+python3 -m venv .build/dmg
+.build/dmg/bin/python -m pip install --require-hashes --only-binary=:all: -r mac/requirements-dmg.txt
+.build/dmg/bin/python scripts/build_desktop.py --without-recovery
+.build/dmg/bin/python scripts/desktop_dmg.py --without-recovery
 ```
 
-The verified archive is under `outputs/macos/`. The app uses Tauri 2, a Rust device service and native macOS components. Python is only needed during development. [Build status](https://github.com/jackerjay/fovea-adv-mac/actions/workflows/macos.yml) · [Development guide in Chinese](DEVELOPMENT.zh-CN.md)
+The verified DMG and checksum are in `outputs/macos/0.5.0-51-preview-standard/installer/`. The app uses Tauri 2, a Rust device service and native macOS components. Python is only needed during development. [Build status](https://github.com/jackerjay/fovea-adv-mac/actions/workflows/macos.yml) · [Development guide in Chinese](DEVELOPMENT.zh-CN.md)
 
 </details>
 

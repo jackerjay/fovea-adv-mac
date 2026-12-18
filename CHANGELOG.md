@@ -6,7 +6,7 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
-### Build 51 · Software updates and a Mac disk image
+### [Build 51](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.51) · Software updates and a Mac disk image
 
 - Check for Mac previews and signed device firmware independently under **Settings → Software updates**. Both checks work with the device service stopped.
 - Download the Apple Silicon disk image from GitHub, check its SHA-256 digest in the app and save it in Finder. Quit the current app before dragging the new version into Applications.

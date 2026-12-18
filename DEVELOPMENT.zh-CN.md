@@ -4,15 +4,18 @@
 
 ## 从公开仓库构建
 
-Apple Silicon Mac 需准备带 macOS 26 SDK 的 Xcode、Python 3、Rust 1.99.1、rustfmt 和 Clippy。独立源码仓库不含首装、迁移和救援镜像。下面的命令构建标准预览包，保留已配对设备的日常 USB 更新。
+Apple Silicon Mac 需准备带 macOS 26 SDK 的 Xcode、Python 3.11 或以上版本、Rust 1.99.1、rustfmt 和 Clippy。独立源码仓库不含首装、迁移和救援镜像。下面的命令构建标准预览包，保留已配对设备的日常 USB 更新。
 
 ```sh
 cargo fetch --locked
 sh scripts/check_desktop.sh
-python3 scripts/build_desktop.py --without-recovery --archive
+python3 -m venv .build/dmg
+.build/dmg/bin/python -m pip install --require-hashes --only-binary=:all: -r mac/requirements-dmg.txt
+.build/dmg/bin/python scripts/build_desktop.py --without-recovery
+.build/dmg/bin/python scripts/desktop_dmg.py --without-recovery
 ```
 
-有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
+安装包和校验文件位于 `outputs/macos/0.5.0-51-preview-standard/installer/`。有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
 
 ## 0.5.0 · Tauri 2 桌面端
 

@@ -7,7 +7,7 @@
 <p align="center">在 Mac 上配置 Cardputer ADV 键位，按住 G0 说话，抬眼就能看到 Codex 的进度。</p>
 
 <p align="center">
-  <a href="https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip">下载 0.5.0 预览版（构建 50）</a> &nbsp;·&nbsp; <a href="https://github.com/jackerjay/fovea-adv-firmware">设备固件</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">更新记录</a> &nbsp;·&nbsp; <a href="README.md">English</a>
+  <a href="https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg">下载 DMG · 0.5.0 预览版（构建 51）</a> &nbsp;·&nbsp; <a href="https://github.com/jackerjay/fovea-adv-firmware">设备固件</a> &nbsp;·&nbsp; <a href="CHANGELOG.md">更新记录</a> &nbsp;·&nbsp; <a href="README.md">English</a>
   <br>
   Apple 芯片 · macOS 14 及以上 · 尚未通过 Apple 公证
 </p>
@@ -46,13 +46,15 @@
 
 需要一台运行 macOS 14 或更高版本的 Apple 芯片 Mac，以及一台已安装 [Fovea ADV 固件](https://github.com/jackerjay/fovea-adv-firmware)的 Cardputer ADV。标准预览包支持日常固件更新。首次刷机、迁移和救援需要单独的镜像。
 
-下载 [Mac 安装包](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip)和[校验文件](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.50/Fovea-ADV-0.5.0-50-preview-standard-arm64.zip.sha256)，放在同一目录。在该目录运行以下命令，校验通过后再解压应用。
+下载 [Mac 磁盘映像（DMG）](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg)和[校验文件](https://github.com/jackerjay/fovea-adv-mac/releases/download/v0.5.0-preview.51/Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg.sha256)，放在同一目录。在该目录运行以下命令。校验通过后打开 DMG，将 **Fovea ADV Preview** 拖入「应用程序」。升级时，先退出旧版，再替换原目录里的应用。
 
 ```sh
-shasum -a 256 -c Fovea-ADV-0.5.0-50-preview-standard-arm64.zip.sha256
+shasum -a 256 -c Fovea-ADV-0.5.0-51-preview-standard-arm64.dmg.sha256
 ```
 
-[这个预览版](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.50)采用临时签名，尚未通过 Apple 公证，macOS 可能会阻止打开。
+[这个预览版](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.51)采用临时签名，尚未通过 Apple 公证，macOS 可能会阻止打开。
+
+在「偏好设置 → 软件更新」中可以分别检查桌面客户端和设备固件。没连接设备时也能查询固件版本。需要下载和安装时，用 USB 连接已匹配的 ADV，重新检查后进入「固件管理」。
 
 ## 连接你的 ADV
 
@@ -64,15 +66,18 @@ shasum -a 256 -c Fovea-ADV-0.5.0-50-preview-standard-arm64.zip.sha256
 <details>
 <summary>在 Apple 芯片 Mac 上从源码构建</summary>
 
-安装带 macOS 26 SDK 的 Xcode、Python 3 和 Rust 1.99.1，确保已安装 rustfmt 和 Clippy。在仓库根目录运行以下命令。
+安装带 macOS 26 SDK 的 Xcode、Python 3.11 或以上版本和 Rust 1.99.1，确保已安装 rustfmt 和 Clippy。在仓库根目录运行以下命令。
 
 ```sh
 cargo fetch --locked
 sh scripts/check_desktop.sh
-python3 scripts/build_desktop.py --without-recovery --archive
+python3 -m venv .build/dmg
+.build/dmg/bin/python -m pip install --require-hashes --only-binary=:all: -r mac/requirements-dmg.txt
+.build/dmg/bin/python scripts/build_desktop.py --without-recovery
+.build/dmg/bin/python scripts/desktop_dmg.py --without-recovery
 ```
 
-校验后的安装包保存在 `outputs/macos/`。应用使用 Tauri 2、Rust 设备服务和 macOS 原生组件。运行应用无需安装 Python。
+校验后的 DMG 和校验文件保存在 `outputs/macos/0.5.0-51-preview-standard/installer/`。应用使用 Tauri 2、Rust 设备服务和 macOS 原生组件。运行应用无需安装 Python。
 
 [构建状态](https://github.com/jackerjay/fovea-adv-mac/actions/workflows/macos.yml) · [开发与验证](DEVELOPMENT.zh-CN.md)
 
