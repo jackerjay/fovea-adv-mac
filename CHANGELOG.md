@@ -1,0 +1,42 @@
+# Fovea ADV for Mac changelog
+
+[Product overview](README.md) · [Mac builds](https://github.com/jackerjay/fovea-adv-mac/actions/workflows/macos.yml) · [Firmware history](https://github.com/jackerjay/fovea-adv-firmware/blob/codex/main/CHANGELOG.md)
+
+Mac build numbers and device firmware versions are independent. This history includes development milestones as well as public builds.
+
+## 0.5.0 Preview
+
+### Build 50 · Standard preview for Apple Silicon
+
+- Added a GitHub Actions build for the app and Rust device service, with tests, archive verification and a SHA-256 checksum.
+- The standard package supports signed USB updates for devices already running a compatible Fovea updater. It omits first-install, migration and recovery images.
+- The CI archive uses an ad hoc signature. This preview has not been notarized by Apple.
+
+### Build 49 · About and updates
+
+Added **About Fovea ADV** with the app version, build number, connected firmware and project links. The default firmware source now points to the signed GitHub update channel. Custom sources are still supported.
+
+### Build 48 · Wi-Fi and microSD
+
+Added network setup and a file browser with import and export over USB or paired Wi-Fi. Requires firmware 0.4.9 or later. The keyboard and voice bridge still work without a card.
+
+### Builds 46–47 · Reconnection and live preview
+
+- **47** reduces interruptions when you switch away from a live display preview while a frame is in transit.
+- **46** handles missing or late Bluetooth battery readings when the device reconnects. It also restores the connection after the ADV restarts.
+
+### Builds 41–45 · Everyday use
+
+- **45** separates permission to read Codex message excerpts from status reporting.
+- **44** verifies downloaded firmware before installation and checks the device after restart.
+- **43** brings voice and microSD transcript-copy status to the menu bar.
+- **42** improves connection recovery after sleep and USB interruptions.
+- **41** keeps large display transfers from triggering unnecessary switches to Bluetooth.
+
+### Earlier 0.5.0 previews
+
+Moved the desktop window to Tauri 2 and the device service to Rust. Added a native macOS menu bar, optional independent service, local dictation history, opt-in text copies on microSD and native Codex hooks.
+
+## 0.4.x
+
+The original Mac app introduced keyboard mapping, the ADV 2ch voice bridge, live display preview and firmware management. It remains the compatibility reference for the 0.5.0 transition.

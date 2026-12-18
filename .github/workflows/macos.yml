@@ -5,6 +5,12 @@ on:
   pull_request:
     branches: ['codex/main']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Apple Silicon runner
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26]
 
 permissions:
   contents: read
@@ -20,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         task: [test, package]
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +35,10 @@ jobs:
       - name: Prepare the toolchain and locked dependencies
         run: |
           test "$(uname -m)" = arm64
+          if [[ "$ImageOS" == macos15* || "$(sw_vers -productVersion)" == 15.* ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
           xcrun --show-sdk-version
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy --no-self-update
           cargo fetch --locked
