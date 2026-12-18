@@ -1,0 +1,29 @@
+{
+  "bar": {"bg":"#000000", "ink":"#f7faff", "muted":"#b9c9d9", "error":"#ff978c"},
+  "selectedInk":"#000000",
+  "modes": {
+    "light": {
+      "ink":"#13110f", "muted":"#4b4642", "emphasis":"#684500", "key":"#999999",
+      "states":{"idle":"#464646","run":"#005970","wait":"#7e4600","stop":"#743450","done":"#00663d","fail":"#ac250f"}
+    },
+    "dark": {
+      "ink":"#f7faff", "muted":"#b9c9d9", "key":"#577088",
+      "states":{"idle":"#a3b4ca","run":"#72d9ff","wait":"#ffbf58","stop":"#ffa394","done":"#77e4b3","fail":"#ff978c"}
+    }
+  },
+  "companions": [
+    {"id":0,  "name":"Cat",         "mode":"dark",  "bg":"#372c33","accent":"#ffad54"},
+    {"id":1,  "name":"Star dog",    "mode":"dark",  "bg":"#393544","accent":"#f7d784"},
+    {"id":2,  "name":"Bunny",       "mode":"dark",  "bg":"#392c4f","accent":"#fff0f3"},
+    {"id":3,  "name":"Frog",        "mode":"dark",  "bg":"#163e3b","accent":"#96e386"},
+    {"id":4,  "name":"Penguin",     "mode":"dark",  "bg":"#192c50","accent":"#6687e6"},
+    {"id":5,  "name":"Radio",       "mode":"dark",  "bg":"#263052","accent":"#73e0eb"},
+    {"id":6,  "name":"Codex",       "mode":"dark",  "bg":"#142954","accent":"#b8d5ff"},
+    {"id":7,  "name":"Claude Code", "mode":"dark",  "bg":"#412d31","accent":"#ffae89"},
+    {"id":8,  "name":"DeepSeek",    "mode":"dark",  "bg":"#132951","accent":"#9ebdff"},
+    {"id":9,  "name":"Codex Girl",  "mode":"dark",  "bg":"#202c50","accent":"#8de0ff"},
+    {"id":10, "name":"Claude Girl", "mode":"dark",  "bg":"#493030","accent":"#ffc18d"},
+    {"id":11, "name":"Whale Girl",  "mode":"dark",  "bg":"#112846","accent":"#8ddaff"},
+    {"id":12, "name":"Fovea ADV",   "mode":"light", "bg":"#fffaf4","accent":"#ffc800"}
+  ]
+}

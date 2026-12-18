@@ -1,0 +1,50 @@
+/* Shared by the Mac window and the LCD simulator. The select sizes the field
+   and keeps the existing value/change API. Only the trigger is interactive. */
+.dot-picker{display:inline-flex;position:relative;min-width:0;max-width:100%;vertical-align:middle;border-radius:9px}
+.dot-picker>select{opacity:0;pointer-events:none;-webkit-appearance:none;appearance:none;min-height:34px;max-width:100%;padding-right:34px;margin:0}
+.dot-picker>button.dot-trigger{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:7px;white-space:nowrap;min-width:0;width:100%;height:100%;border-radius:9px;border:1px solid #d2d9e2;background:#fff;box-shadow:0 1px 2px #1725360a;color:#1b2738;font:530 13px/1.35 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left;padding:0 9px 0 12px;cursor:pointer;outline:none;filter:none!important;touch-action:manipulation}
+.dot-picker>button.dot-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.dot-picker>button.dot-trigger:is(:hover,:focus-visible)>span{overflow-x:auto;scrollbar-width:none;text-overflow:clip}
+.dot-picker>button.dot-trigger>span::-webkit-scrollbar{display:none}
+.dot-picker .dot-trigger svg{display:block;flex:none;width:15px;height:15px;stroke:#5c6979;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.dot-picker>button.dot-trigger:disabled{cursor:default;opacity:.48}
+.dot-picker>button.dot-trigger:hover:not(:disabled){background:#f8f9fb;border-color:#adb8c5}
+.dot-picker>button.dot-trigger:is([aria-expanded=true],:focus-visible):not(:disabled){outline:0;border-color:#a97600;box-shadow:0 0 0 3px #fff4bd;background:#fff}
+.dot-picker>button.dot-trigger:is([aria-expanded=true],:focus-visible) svg{stroke:#735100}
+.mapping .dot-trigger{font-size:14px!important}
+.mapping .dot-picker[data-field=mapType]{flex:none;min-width:106px}
+dialog .dot-picker{width:100%}
+.setting .dot-picker{width:65%;max-width:215px}
+.setting .dot-picker select{width:100%;max-width:100%}
+.setting .dot-trigger,.mods .dot-trigger{padding-inline:8px 6px!important;gap:3px!important}
+.mods .dot-picker{flex:0 1 65px;min-width:53px}
+.mods .dot-picker>select{min-width:0;width:100%}
+.mods .dot-picker>button.dot-trigger{font-size:12px}
+#scenes .dot-picker>button.dot-trigger{border-color:transparent;box-shadow:none;background:transparent;padding-inline:6px 7px;font-weight:560}
+#scenes .dot-picker>button.dot-trigger:hover:not(:disabled),#scenes .dot-picker>button.dot-trigger[aria-expanded=true]{background:#e7edf3}
+#scenes .dot-picker>button.dot-trigger:focus-visible{border-color:#a97600}
+.dot-list{position:fixed;z-index:1000;display:block;margin:0;padding:5px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:hidden auto;overscroll-behavior:contain;border:1px solid #d8dee6;border-radius:13px;background:#fff;box-shadow:0 2px 5px #14171c0a,0 12px 30px -5px #15171b2e,0 3px 10px -5px #12141715;color:#1b2738;user-select:none;-webkit-user-select:none;font:500 14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;scrollbar-width:thin;scrollbar-color:#b3bdc9 transparent;scroll-padding:5px}
+.dot-list [role=option]{display:flex;align-items:center;justify-content:space-between;gap:17px;white-space:pre;min-height:34px;border-radius:8px;cursor:pointer;padding:6px 10px 6px 11px}
+.dot-list [role=option]+[role=option]{margin-top:1px}
+.dot-list [role=option][data-active]{background:#edf1f5}
+.dot-list [role=option][aria-selected=true]{color:#513900;font-weight:600;background:#fff3bb}
+.dot-list [role=option][aria-selected=true][data-active]{background:#ffe582}
+.dot-list [role=option][aria-disabled=true]{color:#8993a0;background:transparent;cursor:default}
+.dot-list [role=option] span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dot-list [role=option] svg{flex:none;width:16px;height:16px;fill:none;stroke:#785000;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.dot-list [role=option][aria-selected=true] svg{visibility:visible}
+@media(max-width:720px){
+ #scenes .dot-picker>button.dot-trigger{font-size:12px;padding-inline:5px 3px;gap:3px}
+ .mapping .dot-picker[data-field=outKey]{flex:1 1 0}
+ .mapping .dot-picker select.value{width:100%}
+ .dot-list [role=option]{min-height:37px}
+}
+@media(max-width:355px){
+ #scenes .dot-picker>button.dot-trigger{font-size:11px}
+ .mapping .dot-picker[data-field=mapType]{min-width:99px}
+ .mapping .dot-picker>button.dot-trigger{padding-inline:9px 6px;font-size:13px!important}
+}
+@media(forced-colors:active){
+ .dot-picker>button.dot-trigger:focus-visible,.dot-list [role=option][data-active]{outline:2px solid Highlight;outline-offset:-2px}
+ .dot-list [role=option] svg,.dot-picker .dot-trigger svg{stroke:ButtonText}
+}

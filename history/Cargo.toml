@@ -1,0 +1,11 @@
+[package]
+name = "fovea-adv-history"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rusqlite = "0.32.1"
+getrandom = "0.3"
+serde_json = "1"
+libc = "0.2"

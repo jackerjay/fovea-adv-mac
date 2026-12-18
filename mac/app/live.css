@@ -1,0 +1,259 @@
+body {background:var(--paper);overflow:hidden;-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable="true"],#records .textBody {-webkit-user-select:text;user-select:text}
+img,canvas,svg {-webkit-user-drag:none}
+#window {border-radius:0;width:100%;height:100vh;box-shadow:none;--side:213px}
+#side .brand {margin:62px 8px 27px}
+#side nav .item {width:100%;text-align:left;padding-block:9px}
+#side .deviceStatus {padding-inline:6px}
+#records .grow,.voiceHistory .grow {flex:1;min-width:0}
+#historyPages {justify-content:center;margin-top:14px}
+#records .historyScope strong {font-weight:inherit}
+#records .historySearch:focus-within {box-shadow:none;outline:2px solid var(--deep);outline-offset:1px}
+#records .textBody {white-space:pre-wrap}
+#records .logFooter.issue {color:#a4371b}
+#recognizerMenu .drop {width:158px}
+#records .logAction {flex-shrink:0}
+#records .logMeta {line-height:1.45}
+#records .storageRow p {max-width:560px}
+#records .historyFilters .plain {flex-shrink:0}
+#header {padding:0 30px;min-height:72px}
+#controls {gap:14px}
+#controls button {font-weight:500;min-height:32px}
+#updateTime {font-variant-numeric:tabular-nums}
+#side .between {margin-left:14px;flex-wrap:wrap}
+#side .flex {gap:7px}
+.deviceOverview {gap:clamp(20px,4.4vh,44px);padding:28px clamp(26px,4vw,50px)}
+.overHero {gap:clamp(24px,3.5vw,42px);grid-template-columns:1.17fr 1fr}
+.heroPhoto .hardware {max-width:390px}
+.hardware canvas {image-rendering:pixelated}
+#window .battery:before {width:var(--level,0%);background:var(--power,#21966c)}
+.energy .battery {margin-right:5px}
+.identity {min-height:25px;flex-wrap:wrap}
+.identity code {font-size:14px;color:#433f38}
+#name:empty {display:none}
+.facts {column-gap:clamp(20px,3vw,44px)}
+.datum {border-color:var(--rule)}
+.datum strong {font-size:14px;display:flex;align-items:center;gap:8px;text-align:end}
+.datum .dim {font-weight:400;color:var(--muted);font-size:13px}
+.datum .caption {gap:8px}
+#toFirmware {font-weight:inherit;border-radius:0;text-align:left}
+#toFirmware strong {gap:5px}
+#toFirmware strong .i {width:14px;height:14px}
+#guide {font-size:13px;line-height:1.7;min-height:44px}
+#connection {font-size:14px}
+.details {padding:32px clamp(28px,4.5vw,62px);max-width:930px;margin:auto}
+.details h2 {margin-bottom:12px;font-size:22px}
+.details p,.details li {font-size:14px;line-height:1.75}
+.details p {margin:5px 0 0}
+.details .facts {margin:22px 0 30px;border-top:1px solid var(--rule)}
+.details ol {padding-left:20px;max-width:670px;margin:12px 0 22px}
+.details li {margin:8px 0;padding-left:5px;color:#534f47}
+.details li::marker {color:var(--deep);font-weight:600}
+#choices:not(:empty){gap:9px;flex-wrap:wrap;margin-top:14px}
+.setting {display:flex;gap:20px;align-items:center;justify-content:space-between;padding:19px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.setting+h2 {margin-top:36px}
+.setting p {font-size:13px;max-width:420px}
+#prefs .segments button {font-size:13px;padding:4px 16px;min-height:30px}
+#prefs .setting>div:first-child {min-width:0;flex:1 1 260px}
+#prefs .setting .btn,#prefs .setting .segments {flex:none}
+#prefs .setting .btn {min-width:114px}
+#serviceManager h3,#serviceState {display:flex;align-items:center;gap:12px}
+#serviceState {font-size:13px;color:var(--muted);font-weight:500;gap:6px}
+#serviceNote.issue {color:#a53c17}
+#serviceManager .btn.primary {color:var(--paper)}
+@media(max-height:700px) {
+ #prefs {padding-block:21px}
+ #prefs .setting {padding-block:14px}
+ #prefs .setting+h2 {margin-top:24px}
+}
+@media(max-width:950px) {
+ #window {--side:193px}
+ #side {padding-inline:10px}
+ .deviceOverview,.details {padding-inline:25px}
+ #header {padding-inline:23px}
+ .overHero {gap:22px}
+ .facts {column-gap:22px}
+ .overHero h2 {font-size:24px}
+ html:lang(en) #linkFacts {grid-template-columns:1fr}
+}
+@media(max-width:830px){.facts{grid-template-columns:1fr}.deviceOverview{justify-content:flex-start}}
+
+#voiceDot {margin-left:auto}
+#voice .hero {margin:12px 0 30px}
+#voice .hero h2 {margin-bottom:4px;line-height:1.35;letter-spacing:-.4px}
+#voice .hero p {font-size:14px}
+#voice .hero .topPhoto {flex-shrink:0;width:36%;flex-basis:36%}
+.voiceRow {display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.voiceRow p {max-width:510px;font-size:13px;line-height:1.65}
+.voiceRow h3 {font-size:15px}
+.voiceRow .btn {min-height:34px;flex:none}
+.hero + .voiceRow {border-top:1px solid var(--rule)}
+#pairRow {padding:22px 0 0;border-bottom:0}
+#pairTitle {font-variant-numeric:tabular-nums}
+#pairRow.hasPairId #pairTitle {font-size:20px;line-height:1.35;margin-bottom:4px}
+#pairAction:disabled {display:none}
+.audioActions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;flex-shrink:0;max-width:230px}
+.audioActions strong {font-size:14px}
+.audioActions .plain {color:var(--deep);padding-inline:4px}
+.shortcut {display:flex;gap:8px;font-size:13px;align-items:center;color:var(--muted)}
+kbd {border:1px solid #d8d7d1;box-shadow:0 2px #e4e2dc;border-radius:6px;padding:4px 9px;font:600 13px var(--code);color:var(--ink)}
+#voice .audioStats {padding-top:23px}
+#voice .audioStats h3 {font-size:15px}
+#metrics {display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:13px 0}
+#metrics span {font-size:13px;color:var(--muted)}
+#metrics b {font-variant-numeric:tabular-nums;display:block;font-size:18px;color:var(--ink);margin-top:5px}
+#voice .fine {font-size:12px;line-height:1.62}
+#voice #audioPrivacy {margin-top:20px}
+#voice .dot {width:9px;height:9px}
+#voice .dot.active {background:#d85532}
+@media(max-width:980px) {
+ .voiceRow{gap:16px;padding:16px 0}
+ .overActions .btn {padding-inline:9px}
+ #voice .hero {gap:24px}
+ .audioActions {max-width:165px}
+}
+
+.fwLead,.fwActions,#fwOptions,.fwFlow span {display:flex;align-items:center}
+.fwLead {justify-content:space-between;gap:20px;min-height:64px}
+.fwLead .btn {flex:none;min-width:148px}
+#page:has(#firmware:not([hidden])) {scrollbar-gutter:stable}
+#firmware h2 {margin-bottom:0;line-height:1.35}
+#firmware h3 {font-size:16px}
+#firmware p,#firmware li {font-size:14px;line-height:1.65}
+.fwFlow {display:grid;align-items:center;grid-template-columns:repeat(3,minmax(0,1fr)) max-content;margin:28px 0 26px;border-block:1px solid var(--rule);padding:17px 0;gap:10px}
+.fwFlow span {font-size:13px;color:var(--muted);gap:8px;font-weight:500}
+.fwFlow b {display:grid;place-items:center;width:24px;height:24px;background:var(--rail);border-radius:50%}
+.fwFlow .now {font-weight:650;color:var(--ink)}
+.fwFlow .now b {background:var(--accent)}
+.fwFlow .done b {background:#e4f5ed;color:#126746}
+.fwFoot {margin-top:28px;border-top:1px solid var(--rule);padding-top:20px}
+#firmware .fwFoot h3 {font-size:14px}
+#firmware .fwFoot p {font-size:13px}
+#fwOptions,.fwActions {gap:10px;flex-wrap:wrap;margin-top:18px}
+#fwOptions button {padding:8px 14px;border-radius:8px;font-size:14px;border:1px solid var(--rule);background:var(--paper);font-weight:500}
+#fwOptions button:hover {border-color:#b79635}
+#firmware #fwRisk {margin:16px 0 8px;font-weight:550}
+#fwParts {font:13px/1.7 var(--code);overflow-wrap:anywhere}
+#fwParts div {padding:8px 0;border-bottom:1px solid var(--rule)}
+#fwParts code {display:block;font:12px/1.6 var(--code);color:var(--muted)}
+.fwActions {justify-content:end}
+#fwResult.issue h3 {color:#a53c17}
+#fwProgress {width:100%;margin-top:16px;accent-color:#c59607}
+@media (max-width:940px){.fwFlow span{gap:5px}.fwFlow{gap:5px}}
+
+/* Fovea ADV device workspace */
+.workspace {max-width:1060px;padding:26px clamp(22px,3.4vw,44px) 38px}
+.wrap {flex-wrap:wrap;gap:14px}
+.edit4,.configActions,.agentHead,.historyHeading,.event4 {display:flex;align-items:center}
+.options {display:flex;align-items:center;width:fit-content;flex-wrap:wrap}
+.op,.fwModes button {font-size:13px;padding:6px 14px;min-height:30px}
+.mods .op {font-size:17px;padding:3px 10px}
+#actualLayer,.edit4 .muted,.configActions {font-size:13px}
+.edit4 {gap:10px;flex-wrap:wrap;min-height:54px}
+#routing {border-top:1px solid var(--rule);padding:18px 0 8px;margin-top:14px}
+#micEditor {padding:15px 0 0}
+#micEditor .edit4 {margin-top:10px}
+#micEditor .drop {min-width:95px;min-height:37px}
+.configActions {gap:18px;margin-top:20px;border-top:1px solid var(--rule);padding:18px 0 0;flex-wrap:wrap}
+.sync4 {flex:1;min-width:115px;color:var(--muted);line-height:1.6}
+.configActions .plain,#clearEvents {color:var(--deep);font-size:13px}
+.agentHead {gap:15px;margin:4px 0 22px}
+.agentHead h2 {font-size:22px;margin:0 0 3px}
+.agentIcon {display:grid;place-items:center;width:60px;height:60px;border-radius:15px;background:#142954}
+#agentIcon {width:60px;height:60px}
+#connectAgent {margin-left:auto}
+.historyHeading {margin:30px 0 15px}
+.event4 {gap:21px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.event4 time {font-variant-numeric:tabular-nums}
+.event4 strong {min-width:80px}
+.event4 span {overflow-wrap:anywhere}
+.s1 {color:#145797}.s2 {color:#885100}.s3,.s5 {color:#a33632}.s4 {color:#147349}
+@media(max-height:660px){
+ #side .brand{margin-block:28px 16px}
+ #side nav .item{min-height:34px;height:35px;margin-block:1px}
+ #side .bottom{padding-top:6px}
+}
+@media(max-width:990px){
+ .op {padding-inline:10px}
+ .mods .op {padding-inline:8px}
+ .capMain{font-size:13px}
+}
+
+.fwModes {display:inline-flex;margin-bottom:28px}
+.fwModes button {padding:8px 16px;font-size:14px}
+#normalPanel [role="status"] {position:relative;padding-bottom:24px}
+#normalProgress {position:absolute;bottom:0;left:0;width:100%;height:12px;accent-color:#cc9b00}
+#normalPanel .fwSources {margin-top:12px}
+#normalStatus.issue {color:#a53c17}
+.fwSources,.fwChannel {display:flex;align-items:center;gap:12px}
+.fwSources {justify-content:space-between}
+.fwSources .btn {flex:none}
+.fwChannel {gap:8px;min-height:26px}
+#onlineSource {font-size:13px;font-weight:500;color:var(--muted);padding:4px 6px;border-radius:6px}
+#onlineSource:hover:not(:disabled) {background:var(--soft);color:var(--ink)}
+
+/* Connections share the same switcher, palette and controls as Preferences. */
+#driveTabs:not([hidden]) {display:inline-flex;margin-bottom:24px}
+#driveTabs button,#sdRoute button {flex:none;min-height:30px;white-space:nowrap}
+#drivePanel [hidden] {display:none!important}
+.driveHeading,.driveRow,#driveProgress,.sdEntry {display:flex;gap:10px;align-items:center}
+.driveHeading {justify-content:space-between;min-height:32px}
+.driveHeading h2,#drivePanel h3 {margin:0}
+#drivePanel h3 {font-size:15px;line-height:1.45;font-weight:600;overflow-wrap:anywhere}
+#driveRoute,#wifiMode,.sdSize,#driveProgress {font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#driveRoute[data-ready=true] {color:var(--tray-ready);font-weight:550}
+#drivePanel p {font-size:13px;line-height:1.65}
+.driveGroup {margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
+.driveRow {flex-wrap:wrap}
+.driveRow h3,#drivePanel input,#sdPath {flex:1;min-width:0}
+#drivePanel input {height:34px;padding:6px 10px;border:1px solid var(--field-edge);border-radius:var(--control-radius);color:var(--ink);font:inherit;font-size:13px;background:var(--paper)}
+#drivePanel input::placeholder {color:var(--muted)}
+#drivePanel form,#wifiButtons,#sdRoute,#driveUpgrade,#sdMore,#driveProgress {margin-top:14px}
+#drivePanel .plain {padding:5px 6px;font-size:13px;font-weight:500;color:var(--muted)}
+#drivePanel .plain:hover:not(:disabled) {color:var(--deep);background:var(--soft);border-radius:5px}
+#drivePanel button:disabled {opacity:.48}
+#driveFeedback {margin-top:14px;padding:9px 12px;background:var(--soft);border-radius:var(--control-radius);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#driveFeedback[data-error=true],#drivePanel .sdRemove:hover {color:#9d3021}
+#wifiList:not(:empty) {margin-top:12px;max-height:174px;overflow:auto;border-block:1px solid var(--rule)}
+#wifiList button {display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:8px;padding:9px 6px;font-size:14px}
+#wifiList span {color:var(--muted);font-size:13px;white-space:nowrap}
+#wifiList button:hover,.sdEntry:hover {background:var(--soft)}
+#drivePanel progress {display:block;width:100%;height:7px;background:var(--rail);border:none;border-radius:6px;overflow:hidden;accent-color:var(--accent)}
+#drivePanel progress::-webkit-progress-bar {background:var(--rail)}
+#drivePanel progress::-webkit-progress-value {background:var(--accent)}
+#driveProgress progress {flex:1}
+#sdMeter {margin-top:12px}
+#sdPath,.sdName {text-overflow:ellipsis;white-space:nowrap;overflow:hidden;min-width:0}
+#sdPath {font-size:14px;font-weight:600}
+#sdToolbar {margin:24px 0 14px}
+#sdRows {margin-top:14px}
+.sdEntry {min-height:46px;border-bottom:1px solid var(--rule);font-size:14px}
+.sdEntry .sdName {text-align:left;flex:1;padding:10px 4px}
+.sdEntry button.sdName {display:block;font-weight:600}
+.sdName .i {vertical-align:middle;width:16px;height:16px;margin-right:8px;color:var(--muted)}
+#sdRows>p {text-align:center;padding:36px 0;color:var(--muted)}
+#sdRoute {justify-content:space-between}
+
+#aboutOpen {margin-left:auto;min-height:33px;font-size:13px}
+#aboutDialog {
+  width:min(402px,calc(100% - 36px));max-height:calc(100% - 40px);margin:auto;
+  padding:23px 26px 20px;border:1px solid var(--rule);border-radius:18px;
+  color:var(--ink);background:white;box-shadow:0 18px 60px #0002;font-size:14px
+}
+#aboutDialog::backdrop {background:rgb(27 24 16 / 18%)}
+.aboutIdentity,#aboutDialog footer,.aboutDevice,#aboutDialog>a {display:flex;align-items:center;gap:12px}
+.aboutIdentity img {margin-left:-6px;flex:none}
+#aboutTitle {font-size:24px;letter-spacing:-.6px;line-height:1.3}
+.aboutIdentity p {margin:4px 0 0;font-size:13px}
+#aboutClose {margin:-6px -10px 0 auto;align-self:flex-start;display:grid;place-items:center;width:31px;height:31px;border-radius:50%;color:var(--muted)}
+#aboutClose:hover {background:var(--surface,#f5f4f1);color:var(--ink)}
+#aboutClose .i {width:18px;height:18px}
+#aboutDialog h3 {font-size:13px;color:var(--muted);margin:20px 0 3px}
+.aboutDevice,#aboutDialog>a {min-height:44px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.aboutDevice {margin-top:8px}
+.aboutDevice strong {font-size:13px;font-weight:550;font-variant-numeric:tabular-nums}
+#aboutDialog a {text-decoration:none;color:var(--deep);font-weight:550}
+#aboutDialog>a span:nth-child(2) {margin-left:auto;font-size:13px;font-weight:450;color:var(--muted)}
+#aboutDialog>a .i {width:15px;height:15px}
+#aboutDialog a:hover {text-decoration:underline;text-underline-offset:3px}
+#aboutDialog footer {justify-content:space-between;margin-top:20px;color:var(--muted);font-size:12px}

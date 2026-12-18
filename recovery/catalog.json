@@ -1,0 +1,98 @@
+{
+  "version": "0.4.3",
+  "build": 2026121606,
+  "files": {
+    "boot": {
+      "source": "DOT-ADV-first-flash/0x0000-bootloader.bin",
+      "size": 20000,
+      "sha": "ac49562618058b86de5cb847ad0820731140d10ebb28753d3387a6849c90121b"
+    },
+    "table": {
+      "source": "DOT-ADV-first-flash/0x8000-partitions.bin",
+      "size": 3072,
+      "sha": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+    },
+    "ota": {
+      "source": "DOT-ADV-first-flash/0xE000-boot_app0.bin",
+      "size": 8192,
+      "sha": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    "r2": {
+      "source": "DOT-ADV-first-flash/0x10000-DOT-ADV.bin",
+      "size": 1231040,
+      "sha": "2bda25dd91b180b3082177958b57b2a1c86d47bb907b9842e17fdd780b3a88ac"
+    },
+    "stock": {
+      "source": "ADV-Factory-V0.3/K132-Adv-Cardputer-Adv-UserDemo-V0.3_0x0.bin",
+      "size": 2690480,
+      "sha": "7bb1532427c875445b16186b6139afa371f67ddbdc83ae5bfe4a9089c7883b74"
+    },
+    "app": {
+      "source": "firmware/0.4.3-2026121606/Fovea-ADV-0.4.3.fadv",
+      "size": 1366896,
+      "sha": "4dbd28d140ffa2ba8744fee8741dd70f46e925e735ed95d2e5b939484cf94a4f"
+    }
+  },
+  "known": {
+    "R2": {
+      "size": 1231040,
+      "sha": "2bda25dd91b180b3082177958b57b2a1c86d47bb907b9842e17fdd780b3a88ac",
+      "migrate": true
+    },
+    "0.3.0": {
+      "size": 1235632,
+      "sha": "72291e451bcf868ab1715a1839fccc8422579a57f1e47b178a1e09d2423f2f22",
+      "migrate": true
+    },
+    "0.3.1": {
+      "size": 1235728,
+      "sha": "6b39f39fbe4b25c3a6035bb753e04fc3ac683be092650274a9f7e7ba8b3acc7c",
+      "migrate": true
+    },
+    "0.4.0": {
+      "size": 1305200,
+      "sha": "c0a6b3d8e0a8c95bac7768ccf9b228dc8491535db5d4d2e3d0b05bf4299cb5f5",
+      "migrate": true
+    },
+    "0.4.1": {
+      "size": 1311952,
+      "sha": "7f6aef72d535704b3c8163dc7d696b4bf135b8797db18f5ff32db47ce730b646",
+      "migrate": true
+    },
+    "0.4.2": {
+      "size": 1366512,
+      "sha": "a347efc39a0821f285f26b66ef78676bc5056cc2b81e216fe573d6efa775364f",
+      "migrate": false
+    },
+    "0.4.3": {
+      "size": 1366768,
+      "sha": "4f034d3c04d9b999ba839ba1550a235d7aa8b77c08b77b8ab77967661855cc3d",
+      "migrate": false
+    },
+    "0.4.4": {
+      "size": 1218048,
+      "sha": "e5aedb03d7642dc13585a6e3783071b29650550253feb4751ad51f3f2388a805",
+      "migrate": false
+    },
+    "0.4.5": {
+      "size": 1216080,
+      "sha": "083791c56706f3be9252ade395be1bda905e8bc7439d58ecb8074a45c5838731",
+      "migrate": false
+    },
+    "0.4.6": {
+      "size": 1273536,
+      "sha": "3f5be91027eca0298253ad92977a33be726cdffdde67a35388530997b5d05d26",
+      "migrate": false
+    },
+    "0.4.7": {
+      "size": 1942512,
+      "sha": "2449d5b5c3d9238736ded4cb879dbfdc906c53ba6e5decdd25b265f4a4ce8152",
+      "migrate": false
+    },
+    "0.4.8": {
+      "size": 1942736,
+      "sha": "e218d2cc27176eddcb98e7502ad7ed16dce90b7a047817410740715a8121e104",
+      "migrate": false
+    }
+  }
+}

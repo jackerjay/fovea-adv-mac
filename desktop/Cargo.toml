@@ -1,0 +1,29 @@
+[package]
+name = "fovea-adv-desktop"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+fovea-adv-recovery = {path = "../recovery"}
+fovea-adv-codex = {path = "../codex"}
+fovea-adv-history = {path = "../history"}
+tauri = "2"
+serde_json = "1"
+fovea-adv-core = {path = "../core"}
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+espflash = { version = "=4.7.0", default-features = false, features = ["serialport"] }
+serialport = { version = "4.7", default-features = false }
+md-5 = "0.11"
+sha2 = "0.10"
+getrandom = "0.3"
+zeroize = "1"

@@ -1,0 +1,72 @@
+/* Transcripts share the Mac sidebar and switches with the voice settings. */
+.historyPage{display:flex;flex-direction:column;min-height:100%;padding:6px clamp(22px,4vw,54px) 14px;background:#fff}
+.historyPage .storageRow{display:flex;align-items:center;gap:15px;padding:19px 0;border-bottom:1px solid var(--rule)}
+.storageIcon{display:grid;place-items:center;width:39px;height:39px;flex-shrink:0;border-radius:11px;background:#eef2f6;color:#49586c}
+.storageIcon.enabled{color:#ad4214;background:#fff0e6}
+.storageIcon .i{width:21px;height:21px}
+.storageRow h3{font-size:15px;line-height:1.4;font-weight:600}
+.storageRow p{margin-top:3px;line-height:1.5;color:var(--muted);font-size:13px}
+.storageActions,.historyTools,.historyFilters,.historyScope,.logMeta,.logAction{display:flex;align-items:center;gap:10px}
+.storageActions{flex-shrink:0}
+.historyTools{justify-content:space-between;flex-wrap:wrap;margin:26px 0 6px}
+.historyScope{font-size:16px;font-weight:630}
+.historyScope span{font-size:13px;font-weight:500;color:var(--muted)}
+.historyTools .segments button{padding-inline:13px;font-variant-numeric:tabular-nums}
+.historySearch{display:flex;align-items:center;gap:6px;min-width:0;width:clamp(160px,18vw,232px);height:34px;border-radius:9px;color:#687383;background:#f4f6f9;border:1px solid #e4e8ed;padding:0 10px}
+.historySearch:focus-within{box-shadow:0 0 0 3px #fdefe7;border-color:#e37644;background:white}
+.historySearch input{font-size:13px;color:var(--ink);display:block;width:100%;min-width:0;padding:0;outline:0;background:none;border:0}
+.historySearch input:focus-visible{outline:none}
+.historySearch input::placeholder{color:#697587}
+.historySearch .i{width:16px;height:16px}
+.historyTools .plain:not(:disabled),button.dangerText{color:#ae351d}
+#historyPanel{display:flex;flex:1;flex-direction:column}
+#logPanel{display:flex;flex:1;flex-direction:column;min-height:205px}
+.logEntry{padding:18px 2px 16px;display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--rule)}
+.logEntry .textBody{margin:0;font-size:15px;line-height:1.7;letter-spacing:.02px;overflow-wrap:anywhere;user-select:text;cursor:text}
+.logMeta{flex-wrap:wrap;gap:5px 15px;font-size:12px;color:var(--muted);margin-top:8px}
+.logMeta time{font-variant-numeric:tabular-nums}
+.logMeta .mirror{display:inline-flex;align-items:center;gap:4px;color:#177453}
+.logMeta .i{width:14px;height:14px}
+.logAction{gap:3px;align-self:center}
+.logAction .i{width:17px;height:17px}
+.logAction button:last-child:hover{background:#fff1eb;color:#ac3918}
+.logEmpty{align-items:center;display:flex;justify-content:center;text-align:center;flex:1;flex-direction:column;gap:9px;padding:22px 0}
+.logEmpty h2{font-size:20px;letter-spacing:-.35px}
+.logEmpty p{margin:0 0 7px;color:var(--muted);font-size:13px;max-width:400px;line-height:1.6}
+.noteDrawing{display:block;width:168px;max-width:75%;margin:0 auto 8px}
+.logEmpty .ptt{min-height:38px}
+.logFooter{display:flex;align-items:center;gap:7px;padding:16px 0 6px;color:#586777;font-size:12px}
+.logFooter .i{width:15px;height:15px}
+.logDeleteText{padding:0 0 10px;line-height:1.65;overflow-wrap:anywhere;font-size:14px}
+button.btn.danger{color:#fff;border-color:#a4371b;background:#ad3a1b}
+button.btn.danger:hover:not(:disabled){background:#952d13}
+.voiceHistory{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--rule)}
+.voiceHistory .plain{padding:4px 0;color:#40556b}
+.voiceHistory .plain .i{width:15px}
+.voiceHistory h3{font-size:14px;font-weight:520}
+.voiceHistory .muted{font-size:12px;font-weight:400}
+.voiceScreen .row{padding-block:11px;min-height:49px}
+.section.voiceScreen h3.group{margin-top:18px}
+.section.voiceScreen{padding-top:22px}
+.voiceScreen .test{margin-top:19px;padding-block:16px}
+#popover .logJump{width:100%;justify-content:space-between;font-size:13px;padding:10px 1px;color:#465467}
+#popover .logJump .i{width:15px;height:15px}
+@media(max-height:750px){.historyPage .storageRow{padding-block:13px}.historyPage .historyTools{margin-top:17px}.noteDrawing{width:146px}.historyPage .logEmpty{padding-block:15px}.historyPage .logFooter{padding-block:10px 3px}}
+@media(max-width:720px){
+ .historyPage{padding:4px 17px 10px}.historyPage .storageRow{padding-block:14px;gap:9px;flex-wrap:wrap}
+ .historyTools{margin-top:20px}.logMeta{gap:4px 10px}.historyFilters{flex:1;min-width:150px}.historySearch{flex:1;width:100%;min-width:86px}.logEntry{gap:6px}.logAction{gap:0}
+ .storageIcon{width:32px;height:32px;border-radius:8px}.storageIcon .i{width:18px;height:18px}
+ .storageRow p{font-size:12px}.logEntry .textBody{font-size:14px}
+ .voiceHistory{gap:8px;flex-wrap:wrap}.voiceHistory .muted{font-size:12px}
+}
+@media(max-width:490px){
+ .storageRow .storageIcon{display:none}.storageRow .grow{flex-basis:46%}
+ .historyPage .storageActions{gap:4px}.storageActions .plain{padding-inline:5px}
+ .historyTools .segments{width:100%}.historyPage .historyTools{gap:11px}
+ .historyFilters{min-width:100%}
+ .voiceHistory .muted{display:none}.logEmpty .noteDrawing{width:142px}
+ .logAction{align-self:flex-start}.logAction .iconBtn{width:29px}
+ .logMeta .deviceSource{display:none}
+}
+@media(max-width:370px){.historyPage .storageRow{gap:7px}.historyPage .storageRow h3{font-size:14px}.historyPage{padding-inline:13px}.historyPage .storageActions .plain{font-size:12px}}
+

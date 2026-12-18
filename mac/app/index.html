@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fovea ADV</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="mac-history.css">
+<link rel="stylesheet" href="mac-picker.css">
+<link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="mac.css">
+<script src="mac-picker.js" defer></script>
+<script src="live.js" defer></script>
+</head>
+<body>
+<div id="window">
+<aside id="side">
+  <div class="brand" aria-label="Fovea ADV"><img class="logo" src="fovea.png" alt=""><img class="wordmark" src="fovea-wordmark.png" alt="Fovea"><span class="advMark">ADV</span></div>
+  <div class="navLabel">Cardputer ADV</div>
+  <nav>
+    <button class="item" data-page="home"><i data-icon="device"></i><span data-t="设备概览"></span></button>
+    <button class="item" data-page="keys"><i data-icon="keyboard"></i><span data-t="键盘映射"></span></button>
+    <button class="item" data-page="voice"><i data-icon="mic"></i><span data-t="语音输入"></span><i class="dot" id="voiceDot" hidden></i></button>
+    <button class="item" data-page="records"><i data-icon="history"></i><span data-t="听写记录"></span></button>
+    <button class="item" data-page="agents"><i data-icon="service"></i><span data-t="Agent 监控"></span></button>
+    <button class="item" data-page="screen"><i data-icon="screen"></i><span data-t="屏幕预览"></span></button>
+    <button class="item" data-page="firmware"><i data-icon="chip"></i><span data-t="固件管理"></span></button>
+  </nav>
+  <div class="bottom">
+    <nav>
+    <button class="item" data-page="link"><i data-icon="link"></i><span data-t="连接与匹配"></span></button>
+    <button class="item" data-page="prefs"><i data-icon="settings"></i><span data-t="偏好设置"></span></button></nav>
+    <div class="deviceStatus">
+      <div class="ident"><i class="dot" id="linkDot"></i><span id="shortName"></span></div>
+      <div class="between"><span id="sideLink"></span><div class="cluster"><span id="sidePercent">—</span><i class="battery"></i></div></div>
+    </div>
+  </div>
+</aside>
+<main id="main">
+  <header id="header">
+    <h1 id="heading"></h1>
+    <button id="aboutOpen" class="btn" aria-haspopup="dialog" hidden><i data-icon="info"></i><span data-t="关于 Fovea ADV"></span></button>
+    <div class="configActions trail" id="keyActions" hidden></div>
+    <div class="configActions" id="screenActions" hidden></div>
+    <div class="cluster" id="controls">
+      <span class="caption" id="updateTime" role="status"></span>
+      <button class="btn" id="refresh"><i data-icon="reset"></i><span data-t="刷新"></span></button>
+    </div>
+  </header>
+  <div id="page">
+    <section class="deviceOverview" id="home">
+      <div class="overHero">
+        <div class="heroPhoto"><div class="hardware">
+          <img src="05.webp" alt="Cardputer ADV" draggable="false">
+          <canvas id="lcd" width="240" height="135" aria-hidden="true"></canvas>
+        </div></div>
+        <div>
+          <div class="topStatus" id="top"><i class="dot"></i><span id="connection"></span></div>
+          <h2>Cardputer ADV</h2>
+          <div class="identity"><code id="name"></code><span id="source"></span></div>
+          <div class="energy"><i class="battery"></i><strong id="percent">—</strong><span class="muted" id="batteryText"></span></div>
+          <div class="overActions">
+            <button class="btn primary" data-page="prefs" id="toService" hidden><i data-icon="settings"></i><span></span></button>
+            <button class="btn primary" data-page="voice" id="toVoice"><i data-icon="mic"></i><span data-t="语音输入"></span></button>
+            <button class="btn" data-page="link"><span data-t="查看连接详情"></span><i data-icon="right"></i></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="overHeading"><h3 data-t="设备状态"></h3><span class="caption" id="sourceTime"></span></div>
+        <div class="facts" id="homeFacts"></div>
+      </div>
+      <p class="fine" id="guide"></p>
+    </section>
+    <section class="mapPage" id="keys" hidden>
+      <div class="mapToolbar">
+        <div id="layers" class="cluster layerBlock"></div>
+        <div class="cluster">
+          <button class="btn" id="toggleTest"><i data-icon="service"></i><span></span></button>
+          <div class="segments" id="mapView">
+            <button><i data-icon="device"></i><span></span></button>
+            <button><i data-icon="layout"></i><span></span></button>
+          </div>
+        </div>
+      </div>
+      <div id="stage">
+        <div class="hardware" id="mapHardware">
+          <img src="05.webp" alt="">
+          <canvas id="mapLCD" width="240" height="135"></canvas>
+          <div class="keys" id="board" aria-label="Cardputer ADV"></div>
+        </div>
+      </div>
+      <div class="flex mapHint"><i data-icon="pointer"></i><span id="mapHint"></span></div>
+      <div class="inspector" id="keyEdit"></div>
+      <dialog id="mapDialog" aria-labelledby="mapTitle"></dialog>
+    </section>
+    <section id="screen" hidden>
+      <div class="between wrap previewBar">
+        <div id="mirror" class="options"></div>
+        <div id="scenes" class="options"></div>
+        <span id="sourceCaption" class="caption"></span>
+      </div>
+      <div class="previewBody">
+        <div class="previewStage">
+          <div class="hardware" id="previewDevice">
+            <img id="previewPhoto" src="05.webp" alt="Cardputer ADV" draggable="false">
+            <canvas id="deviceLCD" width="240" height="135" aria-hidden="true"></canvas>
+            <div id="previewKeys"></div>
+          </div>
+          <div class="between wrap" id="stageControls">
+            <button id="previewG0"><span class="topCrop"><img src="11.webp" alt=""></span><span data-t="按住 G0"></span></button>
+            <div id="skins" class="options"></div>
+          </div>
+          <div id="osPets">
+            <div class="themeTools">
+              <div id="petKinds" class="options"></div>
+              <div id="poseField"></div>
+              <button id="artInfo" class="iconBtn"><i data-icon="info"></i></button>
+            </div>
+            <div id="themes"></div>
+          </div>
+          <div id="angles" class="options"></div>
+          <div id="factoryKeys" class="between wrap"></div>
+        </div>
+        <div class="previewPane">
+          <div class="between wrap" id="previewHead">
+            <h2 id="zoomTitle"></h2>
+            <button class="viewPixels" id="expandLCD"><span class="mono">2× · 240 × 135</span><span data-t="像素预览"></span><i data-icon="expand"></i></button>
+          </div>
+          <div id="viewer" tabindex="-1">
+            <canvas width="240" height="135" id="previewLCD"></canvas>
+            <img id="zoomPhoto" src="05.webp" alt="SCAN · RECORD · CHAT" hidden>
+          </div>
+          <details id="overflowDetails" hidden><summary data-t="显示完整文字"></summary><div></div></details>
+          <div id="osPanel">
+            <div id="desktops" class="options"></div>
+            <div id="osKeys"></div>
+            <div class="between"><span id="osHelp"></span><button id="keyboardMode"></button></div>
+          </div>
+          <div id="previewStatus"></div>
+          <div id="stockInfo" hidden>
+            <h3 id="stockTitle"></h3><p id="stockText" class="muted"></p>
+            <div id="stockApps"></div>
+            <button id="tryFactory" class="btn primary" data-t="试用原厂菜单"></button>
+          </div>
+        </div>
+      </div>
+      <dialog id="screenDialog" aria-labelledby="dialogTitle">
+        <div class="between"><h3 id="dialogTitle"></h3><button id="closePixels" class="btn" data-t="关闭"></button></div>
+        <div id="pixelTools" class="options"></div>
+        <div id="pixelWell"><canvas id="nativeLCD" width="240" height="135"></canvas></div>
+        <div id="artCredits"></div>
+      </dialog>
+    </section>
+    <section class="historyPage" id="records" hidden>
+      <div class="storageRow">
+        <div class="storageIcon" id="historyIcon"><i data-icon="history"></i></div>
+        <div class="grow"><h3 data-t="在 Mac 上保存听写记录"></h3><p id="historyHint"></p></div>
+        <button id="historySwitch" class="toggle" role="switch" aria-checked="false" disabled></button>
+      </div>
+      <div class="storageRow">
+        <div class="storageIcon"><i data-icon="mic"></i></div>
+        <div class="grow"><h3 id="recognizerTitle"></h3><p id="recognizerNote"></p></div>
+        <div id="recognizerMenu" class="storageActions"></div>
+      </div>
+      <div id="cardRow" class="storageRow" hidden>
+        <div class="storageIcon" id="cardIcon"><i data-icon="sdcard"></i></div>
+        <div class="grow"><h3 id="cardTitle"></h3><p id="cardHint" role="status"></p></div>
+        <button id="cardSwitch" class="toggle" role="switch" aria-checked="false" aria-describedby="cardHint" disabled></button>
+      </div>
+      <div id="historyPanel">
+        <div class="historyTools">
+          <div class="historyScope"><strong data-t="本机记录"></strong><span id="logCount"></span></div>
+          <div class="historyFilters" hidden>
+            <label class="historySearch"><i data-icon="search"></i><input type="search" id="findRecord" maxlength="160" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></label>
+            <button class="plain" id="clearLogs" data-t="清空"></button>
+          </div>
+        </div>
+        <div id="logPanel">
+          <div class="logEmpty" id="historyEmpty">
+            <!-- HISTORY_ART -->
+            <h2 id="logTitle"></h2><p id="logDetail"></p><button class="btn" id="logAction"></button>
+          </div>
+          <div id="historyRows"></div>
+          <div class="cluster" id="historyPages" hidden><button class="btn" id="logBack"></button><span class="caption" id="logPage"></span><button class="btn" id="logNext"></button></div>
+        </div>
+      </div>
+      <div class="logFooter" role="status"><i data-icon="info"></i><span id="logStatus"></span></div>
+    </section>
+    <section class="details workspace" id="agents" hidden>
+      <div class="agentHead"><div class="agentIcon"><canvas id="agentIcon" width="72" height="72"></canvas></div>
+        <div><h2>Codex</h2><span id="agentStatus" class="muted"></span></div>
+        <button class="btn" id="connectAgent"></button>
+        <button class="btn primary" id="migrateAgent" hidden disabled></button></div>
+      <p id="reviewHint" class="fine"></p>
+      <div class="setting"><div><h3 data-t="回复摘录"></h3><p id="agentPrivacy" class="muted"></p></div>
+        <button class="btn" id="excerpts"></button></div>
+      <div class="between historyHeading"><h3 data-t="最近动态"></h3><button id="clearEvents" class="plain"></button></div>
+      <div id="agentLog"></div>
+    </section>
+    <section class="details" id="firmware" hidden>
+      <div class="fwModes" role="group" aria-labelledby="heading">
+        <button id="fwNormal" aria-pressed="true"></button>
+        <button id="fwRescue" aria-pressed="false"></button>
+        <button id="fwFirst" aria-pressed="false"></button>
+      </div>
+      <div id="normalPanel">
+        <div class="fwLead">
+          <div><h2 id="normalTitle"></h2><p class="muted" id="normalSource"></p></div>
+          <button class="btn primary" id="onlineAction"></button>
+        </div>
+        <div id="normalFlow" class="fwFlow"></div>
+        <div role="status"><h3 id="normalStatus"></h3><p class="muted" id="normalHint"></p>
+          <progress id="normalProgress" max="100" aria-labelledby="normalStatus" hidden></progress>
+        </div>
+        <div class="fwFoot fwSources">
+          <div><div class="fwChannel"><h3 id="normalAbout"></h3><button id="onlineSource" hidden></button></div>
+            <p class="muted" id="normalDetail"></p></div>
+          <button class="btn" id="normalChoose"></button>
+        </div>
+      </div>
+      <div id="rescuePanel" hidden>
+      <div class="fwLead">
+        <div><h2 id="fwTitle"></h2><p class="muted" id="fwSubtitle"></p></div>
+        <button class="btn primary" id="fwProbe"></button>
+      </div>
+      <div class="fwFlow" id="fwFlow"></div>
+      <div id="fwResult" role="status"><h3 id="fwStatus"></h3><p class="muted" id="fwNote"></p></div>
+      <progress id="fwProgress" max="100" hidden></progress>
+      <div id="fwReview" hidden>
+        <div id="fwOptions"></div>
+        <p id="fwRisk"></p>
+        <div id="fwParts"></div>
+        <div class="fwActions">
+          <button class="btn" id="fwCancel" data-t="取消"></button>
+          <button class="btn primary" id="fwConfirm"></button>
+        </div>
+      </div>
+      <ol id="fwSteps"></ol>
+      </div>
+      <div class="fwFoot"><h3 id="fwDevice"></h3><p class="muted" id="fwDetail"></p></div>
+    </section>
+    <section class="details" id="voice" hidden>
+      <div class="hero">
+        <div class="topPhoto"><img src="11.webp" alt="Cardputer ADV G0"></div>
+        <div><h2 id="voiceTitle"></h2><p id="voiceHint" class="muted"></p></div>
+      </div>
+      <div class="voiceRow">
+        <div><h3 class="flex"><i id="bridgeDot" class="dot"></i><span id="bridgeState" role="status"></span></h3>
+          <p id="bridgeHint" class="muted"></p></div>
+        <button class="btn primary" id="voiceAction"></button>
+      </div>
+      <div class="voiceRow">
+        <div><h3 data-t="虚拟麦克风"></h3><p class="muted" id="audioHint"></p></div>
+        <div class="audioActions">
+          <button class="btn" id="driver" hidden></button>
+          <strong id="channelName" hidden>ADV 2ch</strong>
+          <button class="plain" id="recheck" data-t="重新检测"></button>
+        </div>
+      </div>
+      <div class="voiceRow">
+        <div><h3 data-t="触发按键与快捷键"></h3>
+          <p class="muted" id="shortcutHint"></p></div>
+        <div class="shortcut" aria-label="Fn + G"><kbd>Fn</kbd><span>+</span><kbd>G</kbd></div>
+      </div>
+      <div id="micEditor"></div>
+      <div class="configActions"></div>
+      <div class="voiceHistory">
+        <div class="grow"><h3 data-t="听写记录"></h3><p class="muted" id="voiceLogHint"></p></div>
+        <button class="plain" data-page="records"><span id="showRecords"></span><i data-icon="right"></i></button>
+        <button class="toggle" role="switch" id="voiceHistorySwitch" aria-checked="false" disabled></button>
+      </div>
+      <div class="audioStats" id="audioStats" hidden>
+        <h3 data-t="本次语音连接"></h3><div id="metrics"></div>
+        <p id="ackHint" class="fine"></p>
+      </div>
+      <p class="fine" id="audioPrivacy"></p>
+    </section>
+    <section class="details" id="link" hidden>
+      <div id="driveTabs" class="segments" role="group" hidden>
+        <button data-drive-tab="device" aria-pressed="true" data-t="设备连接"></button>
+        <button data-drive-tab="wifi" aria-pressed="false" data-t="Wi-Fi 配对"></button>
+        <button data-drive-tab="sd" aria-pressed="false" data-t="SD 卡管理"></button>
+      </div>
+      <div id="deviceLink">
+      <h2 data-t="设备连接"></h2>
+      <p id="help" class="muted"></p>
+      <div id="pairRow" class="voiceRow" hidden>
+        <div><h3 id="pairTitle"></h3><p class="muted" id="pairHint"></p></div>
+        <button class="btn" id="pairAction"></button>
+      </div>
+      <div id="choices" class="cluster"></div>
+      <div class="facts" id="linkFacts"></div>
+      <div id="routing"></div>
+      <div class="configActions"></div>
+      <h3 data-t="连接指引"></h3>
+      <ol>
+        <li data-t="在 ADV 按 Fn + I 查看设备编号。蓝牙未配对时，按 Fn + P，在 Mac 蓝牙设置中选择相同的 DOT 编号。"></li>
+        <li data-t="匹配编号只供核对。语音桥完成双向验证、订阅和心跳后，设备才会报告就绪。"></li>
+        <li id="routeHint"></li>
+      </ol>
+      <button id="settings" class="btn" data-t="打开蓝牙设置"></button>
+      </div>
+      <div id="drivePanel" hidden>
+        <div class="driveHeading"><h2 id="driveTitle"></h2><span id="driveRoute"></span></div>
+        <p id="driveHelp" class="muted"></p>
+        <button class="btn" id="driveUpgrade" data-page="firmware" data-t="固件管理" hidden></button>
+        <div id="driveFeedback" role="status" hidden></div>
+        <div id="driveProgress" hidden>
+          <progress max="1"></progress><span></span><button class="btn" id="driveCancel" data-t="取消"></button>
+        </div>
+        <div id="driveWifi" hidden>
+          <div class="driveGroup">
+            <div class="driveRow"><h3 id="networkState"></h3><button id="wifiStatus" class="btn"></button></div>
+            <div class="driveRow" id="wifiButtons">
+              <button id="wifiScan" class="btn primary"></button><button id="wifiSaved" class="btn"></button>
+              <button id="wifiLeave" class="btn"></button><button id="wifiForget" class="plain"></button>
+            </div>
+            <div id="wifiList"></div>
+            <form class="driveRow" id="wifiJoin" autocomplete="off">
+              <input id="wifiName" maxlength="32" spellcheck="false" required>
+              <button class="btn" id="wifiSave"></button>
+            </form>
+          </div>
+          <div class="driveGroup">
+            <h3 id="lanTitle"></h3><p id="lanHelp" class="muted"></p>
+            <form class="driveRow" id="lanForm" autocomplete="off">
+              <input id="lanAddress" type="text" maxlength="15" spellcheck="false" required>
+              <button id="lanLink" class="btn"></button>
+            </form>
+          </div>
+          <div class="driveGroup" id="wifiUpdates">
+            <div class="driveRow"><h3 id="wifiUpdateTitle"></h3><span id="wifiMode"></span></div>
+            <p id="wifiUpdateHelp" class="muted"></p>
+            <form class="driveRow" id="wifiChannel" autocomplete="off">
+              <input id="wifiOrigin" maxlength="127" spellcheck="false" required>
+              <button class="btn" id="wifiEnable"></button><button type="button" class="plain" id="wifiDisable"></button>
+            </form>
+          </div>
+        </div>
+        <div id="driveSD" hidden>
+          <div class="driveRow" id="sdRoute">
+            <div class="segments"><button id="driveUSB">USB</button><button id="driveLAN">Wi-Fi</button></div>
+            <button class="plain" id="toWifi" data-t="Wi-Fi 配对"></button>
+          </div>
+          <div class="driveGroup" id="sdStorage">
+            <div class="driveRow"><h3 id="sdCapacity"></h3>
+              <button class="btn" id="sdRefresh"></button><button class="btn" id="sdEject"></button>
+            </div>
+            <progress id="sdMeter" max="1" hidden></progress>
+          </div>
+          <div id="sdContents" hidden>
+            <div class="driveRow" id="sdToolbar">
+              <button class="btn" id="sdUp"></button><span id="sdPath" dir="auto"></span>
+              <button class="btn" id="newFolder"></button><button class="btn primary" id="sdImport"></button>
+            </div>
+            <form class="driveRow" id="fileForm" autocomplete="off" hidden>
+              <input id="fileTarget" maxlength="768" spellcheck="false" required>
+              <button id="fileOK" class="btn"></button><button type="button" class="plain" id="fileCancel" data-t="取消"></button>
+            </form>
+            <div id="sdRows"></div>
+            <button id="sdMore" class="btn" hidden></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="details" id="prefs" hidden>
+      <h2 data-t="语言"></h2>
+      <div class="setting"><div><h3 data-t="界面语言"></h3><p class="muted" data-t="仅更改此 Mac 上的显示语言。"></p></div>
+        <div class="segments"><button data-lang="zh-CN">简体中文</button><button data-lang="en">English</button></div>
+      </div>
+      <h2 data-t="运行方式"></h2>
+      <div class="setting"><div><h3 data-t="关闭窗口后"></h3><p class="muted" data-t="再次打开应用可恢复窗口。"></p></div>
+        <div class="segments"><button data-mode="menu" data-t="保留菜单栏"></button><button data-mode="background" data-t="仅后台"></button></div>
+      </div>
+      <div class="setting" id="serviceLifetime" hidden>
+        <div><h3 id="lifetimeTitle"></h3><p class="muted" id="lifetimeNote"></p></div>
+        <div class="segments" role="group" aria-labelledby="lifetimeTitle">
+          <button id="serviceApp" aria-pressed="true" disabled></button>
+          <button id="serviceIndependent" aria-pressed="false" disabled></button>
+        </div>
+      </div>
+      <div class="setting" id="serviceManager" hidden>
+        <div><h3><span id="serviceTitle"></span><span id="serviceState"><i class="dot"></i><span></span></span></h3>
+          <p class="muted" role="status" id="serviceNote"></p></div>
+        <button class="btn" id="serviceAction" disabled></button>
+      </div>
+      <div class="setting"><div><h3 id="quitTitle" data-t="设备服务"></h3><p class="muted" data-t="退出应用会停止随窗口启动的服务，独立启动的服务会保留。"></p></div><button class="btn" id="quit" data-t="退出应用"></button></div>
+    </section>
+  </div>
+</main>
+</div>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+  <div class="aboutIdentity">
+    <img src="app-icon.png" alt="" width="80" height="80">
+    <div><h2 id="aboutTitle">Fovea ADV</h2><p class="muted"><span data-t="版本"></span> __APP_VERSION__ · <span data-t="构建"></span> __APP_BUILD__</p></div>
+    <button id="aboutClose" autofocus><i data-icon="cross"></i></button>
+  </div>
+  <div class="aboutDevice"><span data-t="设备固件"></span><strong id="aboutFirmware"></strong></div>
+  <h3>GitHub</h3>
+  <a data-project="mac" href="https://github.com/jackerjay/fovea-adv-mac" target="_blank" rel="noopener noreferrer"><span data-t="桌面客户端"></span><span>fovea-adv-mac</span><i data-icon="right"></i></a>
+  <a data-project="firmware" href="https://github.com/jackerjay/fovea-adv-firmware" target="_blank" rel="noopener noreferrer"><span data-t="设备固件"></span><span>fovea-adv-firmware</span><i data-icon="right"></i></a>
+  <footer><span data-t="代码采用 MIT 许可"></span><a data-project="credits" href="https://github.com/jackerjay/fovea-adv-mac/blob/codex/main/outputs/ADV-Theme-Credits.md" target="_blank" rel="noopener noreferrer" data-t="素材与署名"></a></footer>
+</dialog>
+</body></html>

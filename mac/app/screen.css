@@ -1,0 +1,100 @@
+/* The control surface scales with the window. The LCD has its own physical pixel grid. */
+#screenActions {margin:0;padding:0;border:0;gap:16px;justify-content:flex-end}
+#screenActions .sync4 {text-align:right;max-width:230px;min-width:75px}
+#screen {min-height:100%;display:flex;flex-direction:column}
+#screen .op {padding:5px 10px;min-height:29px;font-size:12px}
+.previewBar {padding:15px 22px 12px;gap:10px}
+#screen #mirror .op {padding-inline:14px;font-size:13px}
+#scenes {margin-left:auto}
+#screen #scenes .op {padding-inline:9px}
+.previewBody {flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(max(336px,calc(2 * var(--lcd-w) + 38px)),37%);align-items:stretch}
+.previewStage {align-self:center;min-width:0;padding:12px 22px 24px;container-type:inline-size}
+#previewDevice {width:100%;max-width:min(var(--lcd-photo),650px);margin:0 auto 14px;box-shadow:none}
+#previewDevice.otherAngle {background:white;border-radius:0}
+#previewDevice.otherAngle img {inset:0;height:100%;width:100%;object-fit:contain}
+#previewKeys {position:absolute;inset:39.742% auto auto 1.706%;width:96.353%;height:55.387%;
+ display:grid;grid-template-columns:repeat(14,1fr);grid-template-rows:repeat(4,1fr)}
+.hardwareKey {min-height:0;border-radius:1.2cqw}
+#previewKeys .hardwareKey:hover,#previewKeys .hardwareKey.focused {background:#ffca0060;outline:1px solid #ba8700}
+#previewKeys .hardwareKey.down {background:#ffca00b8}
+#previewKeys .hardwareKey:focus-visible {outline-offset:-1px}
+#stageControls {gap:8px}
+#previewG0 {height:35px;gap:9px;padding:3px;font-size:13px;font-weight:600}
+#previewG0.down {color:#9c351e;background:#fff0e7}
+.topCrop {position:relative;overflow:hidden;width:90px;aspect-ratio:4.1}
+.topCrop img {position:absolute;width:115.385%;left:-7.69%;top:-184.6%}
+#osPets {border-top:1px solid var(--rule);padding-top:13px;margin-top:14px}
+.themeTools {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#artInfo {margin-left:auto}
+#artInfo .i {width:17px;height:17px}
+#poseField {max-width:134px;min-width:0;flex:1 1 110px}
+#poseField:empty {display:none}
+#poseField :is(.dot-picker,.drop) {width:100%}
+#poseField .dot-trigger {font-size:12px;padding-inline:8px 5px;gap:3px}
+#themes {display:grid;grid-template-columns:minmax(76px,1.65fr) repeat(6,minmax(0,1fr));grid-auto-rows:minmax(86px,auto);gap:3px;margin-top:10px}
+#themes:not([data-group="0"]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.pet4 {position:relative;min-width:0;border:1px solid transparent;border-radius:9px;color:var(--muted);flex-direction:column;padding:6px 0 7px;gap:3px;font-size:12px}
+.pet4 canvas {width:min(38px,100%);height:auto;image-rendering:pixelated}
+.pet4[data-pet="12"] canvas {image-rendering:auto}
+#themes:not([data-group="0"]) canvas {width:50px}
+#themes .pet4 .i {position:absolute;right:3px;top:3px;width:15px;height:15px;stroke-width:2.5;border-radius:50%;padding:2px}
+@container (max-width:400px) {
+ #stageControls {justify-content:center}
+ #screen #skins .op,#screen #petKinds .op {padding-inline:7px}
+ #themes[data-group="0"] {grid-template-columns:minmax(76px,1.1fr) repeat(3,minmax(0,1fr));grid-auto-rows:minmax(69px,auto)}
+ #themes {min-height:148px;align-content:start}
+ #themes .pet4 {font-size:11px}
+ #poseField {flex-basis:92px}
+ .topCrop {width:68px}
+}
+.previewPane {border-left:1px solid var(--rule);padding:15px 18px 22px;min-width:0}
+#previewHead {gap:5px;min-height:24px}
+#zoomTitle {font-size:14px;font-weight:620;letter-spacing:0}
+.viewPixels {gap:5px;font-size:12px;color:var(--deep);padding-block:2px;white-space:nowrap}
+.viewPixels span:first-child {color:var(--muted);letter-spacing:0;margin-right:4px}
+.viewPixels .i {width:14px;height:14px}
+#viewer {position:relative;margin:15px auto 19px;width:calc(2 * var(--lcd-w));height:calc(2 * var(--lcd-h));outline:3px solid #22252a;overflow:hidden;background:#111823}
+#viewer canvas,#nativeLCD {display:block;width:100%;height:auto;image-rendering:pixelated}
+#zoomPhoto {position:absolute;width:500%;max-width:none;left:-162.5%;top:-269.62963%}
+#overflowDetails {font-size:13px;line-height:1.5;margin:-3px 0 11px}
+#overflowDetails summary {cursor:pointer;color:var(--deep)}
+#overflowDetails div {white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto}
+#osPanel {padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#desktops {width:100%}
+#screen #desktops .op {flex:1;white-space:nowrap;padding:5px 2px}
+#osKeys {display:flex;gap:4px;margin:10px 0}
+#osKeys .btn {height:32px;flex:1;font-family:var(--code);font-size:16px;font-weight:600;padding:5px}
+#osKeys .btn:nth-last-child(-n+2) {flex:1.55;font-size:12px}
+#osHelp,#keyboardMode {font-size:12px;color:var(--muted)}
+#keyboardMode {color:var(--deep);font-weight:550;white-space:nowrap;padding:3px}
+#previewStatus {padding-top:6px}
+.previewLink {width:100%;justify-content:space-between;align-items:center;min-height:36px;font-size:13px;gap:9px}
+.previewLink strong {font-weight:500;color:var(--muted);margin-left:auto;font-family:var(--code);font-size:12px}
+.previewLink .i {width:14px;height:14px}
+#previewStatus .caption {margin-top:8px;line-height:1.5}
+#angles {margin-inline:auto}
+#stockText {margin:9px 0 16px;line-height:1.65}
+#stockApps {display:flex;flex-wrap:wrap;gap:4px}
+#stockApps button {border:1px solid var(--field-edge)}
+#screenDialog {max-width:calc(100vw - 36px);max-height:calc(100vh - 36px);border:none;padding:20px;border-radius:15px}
+#pixelTools {margin:12px auto}
+#pixelWell {max-width:calc(100vw - 92px);max-height:calc(100vh - 200px);overflow:auto;background:#15181c}
+#artCredits {padding-top:7px;font-size:14px;line-height:2}
+@media(max-width:1120px) {
+ .previewStage {padding-inline:14px}
+ .previewBar {padding-inline:15px}
+ #screen #mirror .op {padding-inline:11px}
+ #screen #scenes .op {padding-inline:7px}
+}
+@media(max-width:1030px) and (max-resolution:1.49dppx) {
+ .previewBody {display:flex;flex-direction:column}
+ .previewPane {order:-1;border:0;border-bottom:1px solid var(--rule)}
+ #previewHead,#osPanel,#previewStatus,#stockInfo {max-width:540px;margin-inline:auto}
+ .previewStage {width:min(100%,590px)}
+}
+@media(max-width:990px) {
+ #screenActions {gap:10px}
+ #screen #mirror .op,#screen #scenes .op {padding-inline:7px;font-size:12px}
+ #header:has(#screenActions:not([hidden])) {padding-inline:18px}
+}
+@media(prefers-reduced-motion:reduce) {#screen * {transition:none}}

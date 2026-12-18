@@ -1,0 +1,19 @@
+//! Desktop core. No Tauri, OS, filesystem, UI or Python dependencies.
+pub mod agent;
+pub mod audio;
+pub mod bridge;
+pub mod card;
+pub mod config;
+pub mod drive;
+pub mod edit;
+pub mod firmware;
+pub mod install;
+pub mod lifecycle;
+pub mod observer;
+pub mod pairing;
+pub mod recording;
+pub mod screen;
+pub mod session;
+pub mod upgrade;
+pub mod usb;
+pub mod usb_health;

@@ -1,0 +1,57 @@
+/* The Mac shell is independent of the 240 × 135 companion palette. */
+:root {
+ --ink:#191815;--muted:#605e58;--accent:#ffc800;--deep:#785000;
+ --paper:#fff;--sidebar:#f6f5f1;--rule:#e6e5df;--soft:#f7f6f2;
+ --rail:#efeee9;--field-edge:#d7d5ce;--workspace:#fcfbf9;
+ --picked:#fff3bf;--picked-edge:#cf9c00;--picked-ink:#533a00;
+ --lift:0 1px 3px #0002;--control-radius:7px;
+ /* Native menu bar panel (prototype B). Its text, rules and badge share the
+    main window's ink, muted, rule and accent colors. */
+ --tray-paper:#fffefa;--tray-rail:#e9edf1;--tray-label:#565f6e;--tray-link:#47566c;
+ --tray-edge:#d5dce4;--tray-key:#f7f9fb;--tray-idle:#9ca3ad;--tray-ready:#148560;
+}
+#side {background:var(--sidebar)}
+#side .deviceStatus {border-color:var(--field-edge)}
+#side .item[aria-current=page],#side .item[aria-current=page]:hover {color:var(--ink)}
+#window,#page,#header,.deviceOverview,.previewPane,.historyPage,.inspector {background:var(--paper)}
+#page:has(#keys:not([hidden])),#screen {background:var(--workspace)}
+#stage:before {background-image:radial-gradient(circle,#c6c2b970 .85px,transparent 1.2px)}
+#mapDialog,#screenDialog {background:var(--paper);color:var(--ink);box-shadow:0 18px 56px #0002}
+#mapDialog::backdrop,#screenDialog::backdrop {background:#16171961;backdrop-filter:none}
+button:focus-visible,input:focus-visible {outline-color:var(--deep)}
+#toFirmware:is(:hover,:focus-visible) {background:var(--soft)}
+#toFirmware:is(:hover,:focus-visible) :is(strong,.i) {color:var(--deep)}
+/* Actions and popup lists */
+
+#side .between,.iconBtn,.datum .i,.logFooter {color:var(--muted)}
+.btn,.drop,.entry,.dot-picker>button.dot-trigger {border-color:var(--field-edge);color:var(--ink);box-shadow:0 1px 2px #0000000a}
+.btn:hover:not(:disabled),.dot-picker>button.dot-trigger:hover:not(:disabled) {background:var(--soft);border-color:#bdb9ae}
+button.btn.primary {border-color:var(--ink);box-shadow:var(--lift)}
+.dot-picker .dot-trigger svg {stroke:var(--muted)}
+.dot-picker>button.dot-trigger:is([aria-expanded=true],:focus-visible):not(:disabled) {
+ border-color:var(--deep);outline:2px solid var(--deep);outline-offset:1px;box-shadow:none
+}
+.dot-list {border-color:var(--field-edge);color:var(--ink);scrollbar-color:#c3bfb6 transparent}
+.dot-list [role=option][data-active] {background:var(--rail)}
+.dot-list [role=option][aria-selected=true] {background:var(--picked);color:var(--picked-ink)}
+.storageIcon:not(.enabled),.hotPreview,.historySearch {background:var(--soft);color:var(--muted);border-color:var(--rule)}
+.historySearch input::placeholder {color:var(--muted)}
+
+/* Single-choice controls share one track and selection across all pages. */
+#window :is(.segments,.options,.fwModes) {
+ gap:3px;border-radius:10px;padding:3px;background:var(--rail);max-width:100%
+}
+:is(.segments,.options,.fwModes)>button {font-weight:550;color:var(--muted);border-radius:var(--control-radius)}
+:is(.segments,.options,.fwModes)>button:hover:not(:disabled) {background:#ffffff80;color:var(--ink)}
+#window :is(.segments,.options,.fwModes)>button[aria-pressed=true] {
+ background:var(--paper);color:var(--ink);box-shadow:var(--lift);font-weight:600
+}
+#window :is(.options.mods,#mapDialog .segments)>button[aria-pressed=true] {background:var(--picked);color:var(--picked-ink)}
+
+/* Discrete choices and multi-selects use the same selected fill. */
+#themes .pet4:hover {background:var(--rail);color:var(--ink)}
+#themes .pet4[aria-pressed=true],#stockApps [aria-pressed=true],#fwOptions button[aria-pressed=true] {
+ background:var(--picked);border-color:var(--picked-edge);color:var(--picked-ink);font-weight:600
+}
+#themes .pet4 .i {background:var(--accent);color:var(--ink)}
+#keys .diagram [aria-pressed=true],.cap.active {color:var(--picked-ink);background:var(--picked);border-color:var(--picked-edge)}

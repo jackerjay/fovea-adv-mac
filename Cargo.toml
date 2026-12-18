@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["core", "desktop", "service", "history", "codex", "recovery"]
+default-members = ["core"]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+strip = false
+lto = "thin"
+codegen-units = 8

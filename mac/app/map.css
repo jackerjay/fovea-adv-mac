@@ -1,0 +1,34 @@
+/* Grid, photo crop, overlays, toolbar and inspector are shared with mac-demo.html. */
+#header:has(#keyActions:not([hidden])) {min-height:66px;padding:0 26px 0 21px}
+#keyActions {border:0;margin:0;padding:0;justify-content:flex-end;flex-wrap:nowrap}
+#keyActions .sync4 {text-align:right;font-size:12px;min-width:0;max-width:195px}
+#keyActions .primary {flex:none}
+#keyActions .caption {font-size:12px}
+#keys .mapping .muted {max-width:335px}
+#keys .mapping .value .i {margin-left:6px}
+#keys .diagram button {padding:0}
+#mapLCD {image-rendering:pixelated}
+/* In the design, viewport-relative fields include the desk's 26px gutter on each side. */
+#keys {--desk-width:calc(100vw + 52px)}
+#keys .inspector {padding-inline:clamp(22px,calc(var(--desk-width) * .03),42px)}
+#keys .mapping .drop.value {width:clamp(162px,calc(var(--desk-width) * .18),228px)}
+#keys .mapping button.value .i {width:16px}
+#mapDialog .caption {display:block;margin-top:9px}
+#mapDialog .cluster {justify-content:flex-end;margin-top:20px}
+#mapDialog .entry {width:100%}
+#link .configActions {margin-bottom:28px}
+@media(max-width:1040px){
+  #keys .mapToolbar {padding-inline:20px}
+  #keys .segments button {padding-inline:9px}
+  #keys .layerTabs button {padding-inline:8px}
+  #keys .inspector {padding:16px 20px;gap:10px}
+  #keys .mapping {gap:8px}
+  #keys .mapping .muted {max-width:255px}
+  #keyActions #actualLayer:not([hidden]):has(+ .sync4:not([hidden])) {display:none}
+}
+@media(max-height:635px){
+  #keys {min-height:490px}
+  #stage {min-height:270px;padding-block:16px}
+  #keys .inspector {min-height:90px}
+  #keys .mapHint {margin-bottom:14px}
+}
