@@ -6,7 +6,7 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
-### Build 50 · Standard preview for Apple Silicon
+### [Build 50](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.50) · Standard preview for Apple Silicon
 
 - Added a GitHub Actions build for the app and Rust device service, with tests, archive verification and a SHA-256 checksum.
 - The standard package supports signed USB updates for devices already running a compatible Fovea updater. It omits first-install, migration and recovery images.
