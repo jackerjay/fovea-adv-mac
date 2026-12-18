@@ -645,9 +645,61 @@ def check(page):
     print('PASS S1 opt-in startup, bilingual preferences, cancellation, busy owner, observed start/stop and external isolation')
 
 
+def check_remote_updates(page):
+    """Service-free checks cannot offer installation or invoke the USB command."""
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("""window.mock={
+        revision:1,snapshot:{phase:'stopped'},
+        channel:{stage:'idle',track:'tested',configured:true,github:true},
+        desktopChannel:{stage:'idle'}};
+        window.actions=[];
+        window.__TAURI__={core:{invoke:async (cmd,args)=>{
+          if(cmd==='channel')actions.push(args.action);
+          if(cmd==='observe')return structuredClone(mock);
+        }}};""")
+    page.goto((STAGE / "ui/index.html").as_uri())
+    page.click('button.item[data-page=prefs]')
+    page.wait_for_function("!$('remoteUpdates').hidden")
+    assert page.evaluate("actions") == []
+    page.click('#aboutOpen')
+    page.click('#aboutUpdates')
+    page.click('#appUpdate')
+    page.click('#fwUpdate')
+    assert page.evaluate("actions") == ['desktopCheck','check']
+    page.evaluate("""()=>{mock.desktopChannel={stage:'found',version:'0.5.0',build:52,bytes:7123456};
+        Object.assign(mock.channel,{stage:'listed',version:'0.4.10',build:2026121803,bytes:1967680})}""")
+    page.wait_for_function("$('appUpdate').dataset.action==='desktopDownload' && $('fwUpdateNote').textContent.includes('2026121803')")
+    assert page.locator('#fwUpdate').inner_text()=='检查更新'
+    page.click('#appUpdate')
+    page.evaluate("Object.assign(mock.desktopChannel,{stage:'downloading',progress:36})")
+    page.wait_for_function("$('appUpdateNote').textContent.includes('36%')")
+    page.click('#appUpdate')
+    page.evaluate("mock.desktopChannel.stage='verified'")
+    page.wait_for_function("$('appUpdate').dataset.action==='desktopSave'")
+    page.click('#appUpdate')
+    assert page.evaluate("actions.slice(-3)")==['desktopDownload','desktopCancel','desktopSave']
+    page.evaluate("mock.desktopChannel.stage='network'")
+    page.click('[data-lang=en]')
+    page.wait_for_function("$('appUpdate').textContent==='Retry'")
+    page.click('button.item[data-page=firmware]')
+    page.wait_for_function("$('normalStatus').textContent.includes('2026121803')")
+    assert page.locator('#normalChoose').is_disabled() and page.locator('#onlineAction').is_enabled()
+    page.click('button.item[data-page=prefs]')
+    page.evaluate("""(s)=>{mock.snapshot=s;mock.channel.stage='found';mock.desktopChannel.stage='current';mock.revision++}""",sample())
+    page.wait_for_function("$('fwUpdate').dataset.action==='manage' && $('appUpdateNote').textContent.includes('Up to date')")
+    start=page.evaluate("actions.length")
+    page.click('#fwUpdate')
+    page.wait_for_function("page==='firmware' && $('onlineAction').dataset.action==='download'")
+    assert page.evaluate("actions.length")==start
+    assert not errors,errors
+    print('PASS independent Mac and firmware checks, no service, download, cancellation, errors and USB review boundary')
+
+
 if __name__ == "__main__":
     from playwright.sync_api import sync_playwright
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel="chrome", headless=True)
+        check_remote_updates(browser.new_page(viewport={"width": 940, "height": 640}))
         check(browser.new_page(viewport={"width": 1128, "height": 700}))
         browser.close()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a local preview DMG. Only temporary copies take part in the rollback drill."""
+"""Create and verify a full or standard preview DMG. Only temporary copies take part in the rollback drill."""
 import argparse
 import hashlib
 import json
@@ -38,7 +38,7 @@ def inventory(app):
     return result
 
 
-def verify_app(app, build, *, current=True):
+def verify_app(app, build, *, current=True, standard=False):
     tree = inventory(app)
     info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
     require(info['CFBundleIdentifier'] == 'com.fovea.adv.preview' and info['CFBundleVersion'] == str(build)
@@ -54,7 +54,12 @@ def verify_app(app, build, *, current=True):
         output('codesign', '--verify', '--strict', file)
         require('python' not in output('otool', '-L', file).lower(), 'Unexpected Python dependency')
     if current:
-        desktop.desktop_recovery.validate(app / 'Contents/Resources/recovery')
+        recovery = app / 'Contents/Resources/recovery'
+        if standard:
+            require(not recovery.exists() and not recovery.is_symlink(), 'Unexpected recovery images')
+            require(not any(name.endswith('.bin') for name in tree), 'Unexpected flash image')
+        else:
+            desktop.desktop_recovery.validate(recovery)
         notice = app / 'Contents/Resources/ThirdPartyNotices.txt'
         text = notice.read_text()
         require(all(k in text for k in ['tauri ', 'rusqlite ', 'getrandom ', 'espflash ', 'serialport ', 'ADV-Theme-Credits.md',
@@ -94,12 +99,21 @@ def drill(work, previous, copied, new_tree):
 
 def package(args, *, directory=None, signer=None):
     from dmgbuild import build_dmg
-    directory = directory or origin(desktop.BUILD)
+    standard = getattr(args, 'without_recovery', False)
+    if standard and args.previous_build is not None:
+        raise ValueError('Use the full package for the local rollback drill')
+    if directory is None:
+        directory = origin(desktop.BUILD)
+        if standard:
+            directory = directory.with_name(directory.name + '-standard')
+            require(directory.resolve() == directory, 'Unexpected standard preview path')
     signer = signer or Signer()
     source = directory / APP
-    tree = verify_app(source, desktop.BUILD)
+    tree = verify_app(source, desktop.BUILD, standard=standard)
     signer.verify_app(source)
     channel = 'preview' if signer.local else 'preview-developer-id'
+    if standard:
+        channel += '-standard'
     stem = f'Fovea-ADV-{VERSION}-{desktop.BUILD}-{channel}-arm64'
     result = directory / 'installer'
     require(not result.exists() and not result.is_symlink(), 'An installer already exists for this build')
@@ -107,7 +121,7 @@ def package(args, *, directory=None, signer=None):
         work = Path(temporary)
         release = work / 'package'
         release.mkdir()
-        label = f'{VERSION} ({desktop.BUILD})   ·   ' + ('本地预览' if signer.local else 'Developer ID')
+        label = f'{VERSION} ({desktop.BUILD})   ·   ' + ('Preview' if standard else '本地预览' if signer.local else 'Developer ID')
         desktop.run('xcrun', 'swift', ROOT / 'scripts/MacInstaller.swift', work, ROOT / 'prototype/brand',
                     label, TARGET, NAME)
         image = release / (stem + '.dmg')
@@ -119,7 +133,7 @@ def package(args, *, directory=None, signer=None):
         })
         signer.sign(image)
         copy = copy_from_image(image, work, name=APP, icons=ICONS)
-        require(verify_app(copy, desktop.BUILD) == tree == inventory(source), 'DMG content differs from build')
+        require(verify_app(copy, desktop.BUILD, standard=standard) == tree == inventory(source), 'DMG content differs from build')
         signer.verify_app(copy)
         # The copy is now detached from its volume. Verify the actual relocated app.
         desktop.verify(copy / 'Contents/MacOS/FoveaADV', args)
@@ -136,7 +150,8 @@ def package(args, *, directory=None, signer=None):
                       copiedContents=tree, isolatedWindow=args.verify_isolated, liveObserver=args.verify_live,
                       damagedCopyRejected=True, rollback=rollback)
         (release / 'manifest.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
-        (release / 'SHA256SUMS').write_text(f'{fingerprint}  {image.name}\n')
+        for name in ('SHA256SUMS', image.name + '.sha256'):
+            (release / name).write_text(f'{fingerprint}  {image.name}\n')
         shutil.copyfile(work / 'Install@2x.png', release / 'Background.png')
         release.rename(result)
         print('PASS', signer.label, 'DMG, Finder layout, copy, signatures, no Python runtime, notices and damage rejection')
@@ -145,6 +160,7 @@ def package(args, *, directory=None, signer=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--without-recovery', action='store_true', help='Use the standard CI build without local images')
     parser.add_argument('--previous-build', type=int, help='Older local preview for an optional rollback drill')
     parser.add_argument('--verify-isolated', action='store_true', help='Audit a copy in a disposable home')
     parser.add_argument('--verify-live', action='store_true', help='Read the existing owner using the detached copy')

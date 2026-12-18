@@ -48,9 +48,13 @@ jobs:
       - name: Build and verify the standard preview
         if: matrix.task == 'package'
         run: |
-          python3 scripts/build_desktop.py --without-recovery --archive
+          python3 -m venv "$RUNNER_TEMP/dmg"
+          py="$RUNNER_TEMP/dmg/bin/python"
+          "$py" -m pip install --require-hashes --only-binary=:all: -r mac/requirements-dmg.txt
+          "$py" scripts/build_desktop.py --without-recovery
+          "$py" scripts/desktop_dmg.py --without-recovery
           mkdir artifact
-          cp outputs/macos/*-preview-standard/*-preview-standard-arm64.zip{,.sha256} artifact/
+          cp outputs/macos/*-preview-standard/installer/*-preview-standard-arm64.dmg{,.sha256} artifact/
           cd artifact
           shasum -a 256 -c *.sha256
           echo "$GITHUB_SHA" > source.txt

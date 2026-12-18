@@ -57,6 +57,14 @@ img,canvas,svg {-webkit-user-drag:none}
 #prefs .setting>div:first-child {min-width:0;flex:1 1 260px}
 #prefs .setting .btn,#prefs .setting .segments {flex:none}
 #prefs .setting .btn {min-width:114px}
+#remoteUpdates {margin:24px 0 28px}
+#remoteUpdates h2 {margin-bottom:0}
+#remoteUpdates .setting {padding-block:14px}
+#remoteUpdates h3 {display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.updateVersion {color:var(--muted);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#remoteUpdates .btn.primary {color:var(--paper)}
+#remoteUpdates .issue {color:#a53c17}
+#aboutUpdates {margin-top:14px;width:100%}
 #serviceManager h3,#serviceState {display:flex;align-items:center;gap:12px}
 #serviceState {font-size:13px;color:var(--muted);font-weight:500;gap:6px}
 #serviceNote.issue {color:#a53c17}

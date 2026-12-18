@@ -2,6 +2,15 @@
 
 2026-12-18 · Tauri 2 + Rust + 平台原生扩展 · macOS 优先
 
+## 构建 51 的软件更新
+
+「偏好设置 → 软件更新」和「关于 Fovea ADV → 查看软件更新」使用同一组控件。桌面端和固件各自手动检查，互不覆盖结果。仅检查不需要设备服务。
+
+- **桌面客户端**从 `jackerjay/fovea-adv-mac` 的 GitHub Releases 读取最近 30 条发布，包含预览版。按芯片架构、构建号、标准版文件名和对应发布地址筛选。构建 50 使用 ZIP，51 起使用 DMG。下载时核对文件大小和 GitHub 记录的 SHA-256。下载与校验来自同一发布方，这项检查不能代替 Apple 公证。通过原生保存面板选择新文件，保留下载隔离标记，打开 Finder 显示安装包。手动退出应用后再替换，不自动运行安装包。
+- **设备固件**沿用用户选择的签名源。未连接时仅查询签名清单，连接已匹配的 USB 设备后重新检查。进入「固件管理」后按需下载并验签，原有安装确认、设备确认和写入保护继续生效。
+- **构建与验证**在 Python 3.11 或更高版本的虚拟环境运行 `python3 -m pip install --require-hashes --only-binary=:all: -r mac/requirements-dmg.txt`，然后依次运行 `python3 scripts/build_desktop.py --without-recovery` 和 `python3 scripts/desktop_dmg.py --without-recovery`。产物在 `outputs/macos/0.5.0-51-preview-standard/installer/`。本机保留救援镜像的完整包不用于公开发布。
+- **联网自检**执行 `xcrun swiftc -O platform/macos/DesktopChannel.swift tests/DesktopChannelTest.swift -o .build/host-desktop-channel` 和 `.build/host-desktop-channel --online`，在临时目录核对最新安装包，不切换应用或访问设备。
+
 ## 构建 49 的关于页与更新源
 
 「偏好设置 → 关于 Fovea ADV」显示打包时的版本及构建号。固件信息只来自已验证设备，断连后清空。打开仓库或署名链接时，原生层根据固定的动作选择 GitHub 页面，WebView 不能提供任意目标 URL。

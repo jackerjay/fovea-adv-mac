@@ -106,7 +106,7 @@ struct UpdateTarget: Equatable {
     }
 
     func reconcile(_ current: UpdateTarget?) {
-        if let target, target != current { cancel() }
+        if target != current && (target != nil || stage == "listed" || stage == "checking") { cancel() }
     }
 
     func verified(for current: UpdateTarget) -> UpdatePackage? {
@@ -115,7 +115,9 @@ struct UpdateTarget: Equatable {
         return package
     }
 
-    func check(_ current: UpdateTarget) {
+    // Only the signed catalog is public. Download and installation still require
+    // a specific verified USB session, including a new check after reconnection.
+    func check(_ current: UpdateTarget?) {
         guard !busy, !source.isEmpty else { return }
         cancel()
         target = current
@@ -127,7 +129,7 @@ struct UpdateTarget: Equatable {
         start(release, for: current)
     }
 
-    private func start(_ selection: FirmwareChannel.Release?, for current: UpdateTarget) {
+    private func start(_ selection: FirmwareChannel.Release?, for current: UpdateTarget?) {
         let ticket = epoch
         stage = selection == nil ? "checking" : "downloading"
         progress = 0
@@ -136,7 +138,7 @@ struct UpdateTarget: Equatable {
             defer { session.invalidateAndCancel() }
             do {
                 let client = try FirmwareChannel(source: source, track: track, key: key)
-                if let selection {
+                if let selection, let current {
                     let verified = try await client.download(selection, current: current.build, session: session) { [weak self] pct in
                         Task { @MainActor in self?.report(pct, ticket: ticket) }
                     }
@@ -149,7 +151,11 @@ struct UpdateTarget: Equatable {
                     guard epoch == ticket else { return }
                     try result.remember(in: defaults)
                     release = result
-                    stage = result.build > current.build ? "found" : result.build == current.build ? "current" : "ahead"
+                    if let current {
+                        stage = result.build > current.build ? "found" : result.build == current.build ? "current" : "ahead"
+                    } else {
+                        stage = "listed"
+                    }
                 }
             } catch {
                 guard epoch == ticket else { return }

@@ -8,6 +8,9 @@ if [ "$(uname -s)" = Darwin ]; then
     python3 scripts/build_desktop.py --assets-only
     clang -fobjc-arc -Wall -Werror -framework Foundation tests/AudioSetupTest.m -o .build/host-audio
     .build/host-audio
+    xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" platform/macos/DesktopChannel.swift \
+        tests/DesktopChannelTest.swift -o .build/host-desktop-channel
+    .build/host-desktop-channel
     clang -fobjc-arc -Wall -Werror -framework Foundation -framework CoreAudio -framework AudioToolbox \
         tests/VoiceOutputTest.m -o .build/host-output
     .build/host-output

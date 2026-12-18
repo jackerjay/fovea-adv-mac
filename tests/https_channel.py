@@ -185,7 +185,7 @@ def check(work, repo, program, app, snapshots, migration, service=None):
         return
     assert len([p for p, _ in requests if p.startswith('/ok/') and p.endswith('.fadv')]) == 1
     assert [p for p, _ in requests if p.startswith('/flow/')] == [
-        '/flow/tested.json', '/flow/preview.json',
+        '/flow/tested.json', '/flow/tested.json', '/flow/preview.json',
         '/flow/' + next(k for k in files if k.endswith('/'+json.loads(files['preview.json'])['signed']['package']))]
     print(f'PASS {len(requests)} loopback GETs, no cookie, credentials or redirect follow')
 
@@ -210,6 +210,6 @@ if __name__ == '__main__':
         test = 'UpdatePanelTest.swift' if args.app else 'FirmwareChannelTest.swift'
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-O', '-parse-as-library',
                         ROOT/'mac/app/UpdatePackage.swift', ROOT/'mac/app/FirmwareChannel.swift',
-                        ROOT/'mac/app/UpdateSession.swift', ROOT/'platform/macos/Updates.swift', ROOT/'tests/LocalTLS.swift',
+                        ROOT/'mac/app/UpdateSession.swift', ROOT/'platform/macos/DesktopChannel.swift', ROOT/'platform/macos/Updates.swift', ROOT/'tests/LocalTLS.swift',
                         ROOT/'tests'/test, '-o', program], check=True)
         check(work, args.releases, program, args.app, args.snapshots, args.migration,args.service)

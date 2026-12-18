@@ -167,6 +167,7 @@ function render(){
   txt('heading',t(title[page]));
   $('aboutOpen').hidden=page!=='prefs';
   if(page==='prefs'){
+    window.foveaHost?.renderUpdates?.();
     $('aboutClose').setAttribute('aria-label',phrase('关闭','Close'));
     const firmware=online&&s.verified&&s.firmware;
     txt('aboutFirmware',firmware?'v'+firmware+(s.firmwareBuild?' · '+s.firmwareBuild:''):

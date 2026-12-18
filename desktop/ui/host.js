@@ -211,6 +211,79 @@ window.foveaHost = (() => {
     }
     since=0;
   }
+  let desktopRelease=null, failedCheck='';
+  function renderUpdates(){
+    if(page!=='prefs')return;
+    const p=phrase, a=desktopRelease, c=channelState;
+    const visible=!!a&&downloads();
+    $('remoteUpdates').hidden=$('aboutUpdates').hidden=!visible;
+    if(!visible)return;
+    const set=(id,text)=>{if($(id).textContent!==text)txt(id,text)};
+    set('updatesHeading',p('软件更新','Software updates'));
+    set('aboutUpdates',p('查看软件更新','View software updates'));
+    const busy=updateBusy()||fwInProgress();
+    const checkingNow=p('正在检查…','Checking…'),cancel=p('取消','Cancel');
+    const check=p('检查更新','Check for updates'),retry=p('重试','Retry');
+    const current=p('已是最新版本','Up to date');
+    const newer=p('本机版本较新','Installed build is newer');
+    const network=p('连接失败，请检查网络后重试。','Connection failed. Check your network and retry.');
+    const version=x=>'v'+x.version+' · '+x.build;
+    const mb=x=>(x.bytes/1000000).toFixed(1)+' MB';
+    function row(id,action,label,note,issue=false,highlight=false){
+      const button=$(id);
+      button.dataset.action=action;
+      set(id,label);
+      if(button.disabled!==busy)button.disabled=busy;
+      button.classList.toggle('primary',highlight);
+      $(id+'Note').classList.toggle('issue',issue||failedCheck===id);
+      set(id+'Note',failedCheck===id?p('操作未完成，请重试。','Action failed. Please retry.'):note);
+    }
+    const app=(...args)=>row('appUpdate',...args);
+    const source='GitHub · ';
+    switch(a.stage){
+      case 'checking':app('desktopCancel',cancel,source+checkingNow);break;
+      case 'found':app('desktopDownload',p('下载 DMG','Download DMG'),source+version(a)+' · '+mb(a),false,true);break;
+      case 'downloading':app('desktopCancel',cancel,p('正在下载 ','Downloading ')+a.progress+'% · '+mb(a));break;
+      case 'verified':case 'saveError':
+        app('desktopSave',p('保存 DMG…','Save DMG…'),a.stage==='saveError'?
+          p('保存失败，请换一个新文件名。','Could not save. Choose a new filename.'):
+          p('SHA-256 校验通过。保存后打开磁盘映像安装。','SHA-256 verified. Save and open the disk image to install.'),a.stage==='saveError',true);break;
+      case 'saved':app('desktopCheck',check,p('已保存。退出应用后，打开 DMG 拖入应用程序。','Saved. Quit the app, open the DMG and drag to Applications.'));break;
+      case 'current':app('desktopCheck',check,source+current);break;
+      case 'ahead':app('desktopCheck',check,newer+' · '+source+version(a));break;
+      case 'invalid':app('desktopCheck',retry,p('没有兼容的安装包或校验失败。','No compatible download or invalid checksum.'),true);break;
+      case 'rate':app('desktopCheck',retry,p('GitHub 暂时限制请求，请稍后重试。','GitHub request limit reached. Try again later.'),true);break;
+      case 'network':app('desktopCheck',retry,network,true);break;
+      default:app('desktopCheck',check,source+p('Mac 预览版 · Apple 芯片','Mac preview · Apple Silicon'));
+    }
+    const firmware=(...args)=>row('fwUpdate',...args);
+    const live=state.phase==='online'&&state.verified&&state.firmware&&state.firmwareBuild;
+    set('deviceBuild',live?'v'+state.firmware+' · '+state.firmwareBuild:p('未连接','Not connected'));
+    const fwSource=(c.github?'GitHub':p('自定义源','Custom source'))+' · '+
+      (c.track==='preview'?p('候选版','Preview'):p('发布版','Release'));
+    if(!c.configured)return firmware('source',p('设置更新源…','Set source…'),p('在线检查已关闭','Online checks are off'));
+    switch(c.stage){
+      case 'checking':firmware('cancel',cancel,fwSource+' · '+checkingNow);break;
+      case 'found':case 'verified':case 'downloading':
+        firmware('manage',p('固件管理','Open firmware'),p('可用更新 ','Update available ')+version(c)+' · '+mb(c),false,true);break;
+      case 'current':firmware('check',check,fwSource+' · '+current);break;
+      case 'ahead':firmware('check',check,newer+' · '+fwSource+' '+version(c));break;
+      case 'listed':firmware('check',check,version(c)+p(' · 下载前请连接 USB 并重新检查',' · Recheck over USB to download'));break;
+      case 'network':firmware('check',retry,network,true);break;
+      case 'invalid':case 'replay':case 'size':
+        firmware('check',retry,p('签名、版本或文件大小异常，已停止。','Stopped. Check the signature, version or file size.'),true);break;
+      default:firmware('check',check,fwSource);
+    }
+  }
+  async function updateRequest(event){
+    const button=event.currentTarget,action=button.dataset.action;
+    if(page!=='prefs'||document.hidden||button.disabled||!downloads()||!desktopRelease)return;
+    failedCheck='';
+    if(action==='manage')return goPage('firmware');
+    if(!(button.id==='appUpdate'?['desktopCheck','desktopDownload','desktopSave','desktopCancel']:
+       ['check','source','cancel']).includes(action))return;
+    try{await invoke('channel',{action})}catch{failedCheck=button.id;renderUpdates()}
+  }
   let owner=null, serviceChoice='app', serviceJob=null, serviceFailure='';
   const serviceAvailable=()=>!checking&&owner?.protocol==='S1'&&Number.isSafeInteger(owner.ticket)&&
     owner.ticket>0&&['app','independent','external','stopped'].includes(owner.mode);
@@ -509,6 +582,7 @@ window.foveaHost = (() => {
       checking=result.audit;
       observeService(checking?null:result.service||null);
       watchRecovery(checking?null:result.recovery||null);
+      desktopRelease=checking?null:result.desktopChannel||null;
       const key=result.channel&&!checking?JSON.stringify(result.channel):'';
       if (key!==channelModel) {
         channelModel=key;
@@ -520,6 +594,7 @@ window.foveaHost = (() => {
         since=result.revision;
       }
       serviceView();
+      renderUpdates();
       if(result.frame)screenPreview.display(result.frame);
       if(checking && state.desk?.config && !auditing) await verify();
     } catch {
@@ -534,6 +609,12 @@ window.foveaHost = (() => {
   }
   document.addEventListener('DOMContentLoaded',()=>{
     document.addEventListener('mousedown',drag);
+    $('appUpdate').onclick=$('fwUpdate').onclick=updateRequest;
+    $('aboutUpdates').onclick=()=>{
+      $('aboutDialog').close();
+      $('remoteUpdates').scrollIntoView({block:'nearest'});
+      $('appUpdate').focus({preventScroll:true});
+    };
     $('serviceAction').onclick=serviceRequest;
     for(const [id,choice] of [['serviceApp','app'],['serviceIndependent','independent']]){
       $(id).onclick=()=>{
@@ -564,5 +645,5 @@ window.foveaHost = (() => {
     return invoke('drive',{job});
   }
   const transfer=cancel=>invoke('drive_transfer',{cancel:!!cancel});
-  return Object.freeze({send,drive,transfer,configStatus,configSupported,downloads,recovery,romConnected,audioSetup,codexStatus,agentText,forgetExcerpts});
+  return Object.freeze({send,drive,transfer,renderUpdates,configStatus,configSupported,downloads,recovery,romConnected,audioSetup,codexStatus,agentText,forgetExcerpts});
 })();

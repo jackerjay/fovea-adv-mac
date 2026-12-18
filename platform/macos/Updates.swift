@@ -137,15 +137,24 @@ public typealias SubmitPackage = @convention(c) (UnsafePointer<UInt8>, Int, Unsa
         }
     }
     func command(_ op: Int32) {
-        if op == 0 { epoch += 1; feed.cancel(); return }
-        guard !modal, !submitting, !feed.busy, NSApp.isActive, let window = NSApp.keyWindow,
+        if op == 10 || op == 11 { desktopChannel?.cancel() }
+        if op == 10 { return }
+        if op == 0 || op == 11 { epoch += 1; feed.cancel(); return }
+        guard !modal, !submitting, NSApp.isActive, let window = NSApp.keyWindow,
               window.isVisible, !window.isMiniaturized else { return }
         modal = true
         defer { modal = false }
+        switch op {
+        case 7: desktopChannel?.start(download: false); return
+        case 8: desktopChannel?.start(download: true); return
+        case 9: desktopChannel?.save(english: english); return
+        default: break
+        }
+        guard !feed.busy else { return }
         if op == 1 { feed.promptForSource(english: english); return }
+        if op == 2 { feed.check(target); return }
         guard let approved = target else { return }
         switch op {
-        case 2: feed.check(approved)
         case 3: feed.download(approved)
         case 4: local(approved)
         case 5: save(approved)
@@ -155,6 +164,7 @@ public typealias SubmitPackage = @convention(c) (UnsafePointer<UInt8>, Int, Unsa
         }
     }
 }
+@MainActor private var desktopChannel: DesktopChannel?
 @MainActor private var updates: PreviewUpdates?
 
 @_cdecl("fovea_updates_start")
@@ -162,6 +172,13 @@ public typealias SubmitPackage = @convention(c) (UnsafePointer<UInt8>, Int, Unsa
                                    _ submit: @escaping SubmitPackage) -> Int32 {
     guard let key = Bundle.main.resourceURL?.appendingPathComponent("release.der"),
           (try? Data(contentsOf:key).count) == 91 else {return 0}
+    let send: ([String: Any]) -> Void = { model in
+        guard let data = try? JSONSerialization.data(withJSONObject: model) else { return }
+        data.withUnsafeBytes { publish($0.bindMemory(to: UInt8.self).baseAddress!, data.count) }
+    }
+    if let value = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String, let build = Int(value) {
+        desktopChannel = DesktopChannel(build: build, publish: send)
+    }
     updates = PreviewUpdates(key:key, verify: { bytes,current in
         guard let build=UInt32(exactly:current) else { return false }
         return bytes.withUnsafeBytes { check($0.bindMemory(to:UInt8.self).baseAddress!,bytes.count,build) == 1 }
@@ -172,10 +189,7 @@ public typealias SubmitPackage = @convention(c) (UnsafePointer<UInt8>, Int, Unsa
                 submit(buf.bindMemory(to:UInt8.self).baseAddress!,bytes.count,token.bindMemory(to:UInt8.self).baseAddress!) == 1
             }
         }
-    }) { model in
-        guard let data=try? JSONSerialization.data(withJSONObject:model) else {return}
-        data.withUnsafeBytes { publish($0.bindMemory(to:UInt8.self).baseAddress!,data.count) }
-    }
+    }, render: send)
     return 1
 }
 @_cdecl("fovea_updates_command")

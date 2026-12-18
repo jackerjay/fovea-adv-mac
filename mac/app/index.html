@@ -371,6 +371,19 @@
       <div class="setting"><div><h3 data-t="界面语言"></h3><p class="muted" data-t="仅更改此 Mac 上的显示语言。"></p></div>
         <div class="segments"><button data-lang="zh-CN">简体中文</button><button data-lang="en">English</button></div>
       </div>
+      <div id="remoteUpdates" hidden>
+        <h2 id="updatesHeading"></h2>
+        <div class="setting">
+          <div><h3><span data-t="桌面客户端"></span><span class="updateVersion">v__APP_VERSION__ · __APP_BUILD__</span></h3>
+            <p class="muted" role="status" id="appUpdateNote"></p></div>
+          <button class="btn" id="appUpdate" aria-describedby="appUpdateNote"></button>
+        </div>
+        <div class="setting">
+          <div><h3><span data-t="设备固件"></span><span class="updateVersion" id="deviceBuild"></span></h3>
+            <p class="muted" role="status" id="fwUpdateNote"></p></div>
+          <button class="btn" id="fwUpdate" aria-describedby="fwUpdateNote"></button>
+        </div>
+      </div>
       <h2 data-t="运行方式"></h2>
       <div class="setting"><div><h3 data-t="关闭窗口后"></h3><p class="muted" data-t="再次打开应用可恢复窗口。"></p></div>
         <div class="segments"><button data-mode="menu" data-t="保留菜单栏"></button><button data-mode="background" data-t="仅后台"></button></div>
@@ -399,6 +412,7 @@
     <button id="aboutClose" autofocus><i data-icon="cross"></i></button>
   </div>
   <div class="aboutDevice"><span data-t="设备固件"></span><strong id="aboutFirmware"></strong></div>
+  <button class="btn" id="aboutUpdates" hidden></button>
   <h3>GitHub</h3>
   <a data-project="mac" href="https://github.com/jackerjay/fovea-adv-mac" target="_blank" rel="noopener noreferrer"><span data-t="桌面客户端"></span><span>fovea-adv-mac</span><i data-icon="right"></i></a>
   <a data-project="firmware" href="https://github.com/jackerjay/fovea-adv-firmware" target="_blank" rel="noopener noreferrer"><span data-t="设备固件"></span><span>fovea-adv-firmware</span><i data-icon="right"></i></a>

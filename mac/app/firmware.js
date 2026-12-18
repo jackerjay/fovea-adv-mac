@@ -41,7 +41,8 @@ function renderChannel(ready,blocked){
     download:p('下载更新','Download'),export:p('另存更新包…','Save package…'),review:p('确认安装…','Review update…')
   })[action]);
   button.dataset.action=action;
-  button.disabled=blocked||(!ready&&!['source','cancel'].includes(action));
+  const catalog=window.foveaHost?.downloads()&&c.configured;
+  button.disabled=blocked||(!ready&&!['source','cancel'].includes(action)&&!(catalog&&action==='check'));
   txt('onlineSource',p('更改…','Change…'));
   $('onlineSource').dataset.action='source';
   $('onlineSource').disabled=blocked||running;
@@ -55,11 +56,13 @@ function renderChannel(ready,blocked){
     p('手动检查更新。也可以选择本地 .fadv 文件。','Check manually or choose a local .fadv file.'):
     p('设置 HTTPS 更新源，或直接选择本地 .fadv 文件。','Set an HTTPS source or choose a local .fadv file.'));
   if(preview)txt('normalDetail',p('手动检查签名更新，或校验本地 .fadv 文件。','Check for signed updates or verify a local .fadv file.'));
-  if(!ready||blocked||stage==='idle')return null;
+  if((!ready&&!catalog)||blocked||stage==='idle')return null;
   const version='v'+c.version+' · '+c.build, size=(c.bytes/1000000).toFixed(2)+' MB';
   const retry=p('请检查网络和更新源后重试，或选择本地更新包。','Check the network and source, or use a local file.');
   const stopped=p('已停止更新，设备未写入。','Update stopped. Nothing was written.');
   return ({
+    listed:[p('已获取签名固件 ','Signed firmware ')+version,
+      p('连接已匹配的 ADV，保持 USB 空闲后重新检查以下载。','Connect your matched ADV over USB and check again when it is idle to download.')],
     checking:[p('正在检查更新','Checking for updates'),track],
     current:[p('已是该渠道最新版本','Up to date on this channel'),track+' · '+version],
     ahead:[p('当前版本高于该渠道','Ahead of this channel'),track+' · '+version],

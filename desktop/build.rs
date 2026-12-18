@@ -13,6 +13,7 @@ fn main() {
             "../mac/app/UpdatePackage.swift",
             "../mac/app/FirmwareChannel.swift",
             "../mac/app/UpdateSession.swift",
+            "../platform/macos/DesktopChannel.swift",
             "../platform/macos/Updates.swift",
         ];
         for source in files {

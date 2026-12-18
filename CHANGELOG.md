@@ -6,6 +6,13 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
+### Build 51 · Software updates and a Mac disk image
+
+- Check for Mac previews and signed device firmware independently under **Settings → Software updates**. Both checks work with the device service stopped.
+- Download the Apple Silicon disk image from GitHub, check its SHA-256 digest in the app and save it in Finder. Quit the current app before dragging the new version into Applications.
+- Firmware checks compare build numbers even when version labels match. Connect the matched ADV over USB and check again before downloading an update. Installation still requires confirmation on the ADV.
+- The standard DMG includes the Mac app and the Applications shortcut. It omits recovery images and has not been notarized by Apple.
+
 ### [Build 50](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.50) · Standard preview for Apple Silicon
 
 - Added a GitHub Actions build for the app and Rust device service, with tests, archive verification and a SHA-256 checksum.

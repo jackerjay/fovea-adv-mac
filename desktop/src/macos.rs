@@ -11,6 +11,7 @@ use tauri::{
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static CHANNEL: Mutex<Option<Value>> = Mutex::new(None);
+static DESKTOP_CHANNEL: Mutex<Option<Value>> = Mutex::new(None);
 extern "C" fn channel_state(data: *const u8, n: usize) {
     if data.is_null() || n == 0 || n > 2048 {
         return;
@@ -38,7 +39,12 @@ extern "C" fn channel_state(data: *const u8, n: usize) {
             safe[k] = v.clone()
         }
     }
-    if let Ok(mut current) = CHANNEL.lock() {
+    let channel = if model["product"] == "mac" {
+        &DESKTOP_CHANNEL
+    } else {
+        &CHANNEL
+    };
+    if let Ok(mut current) = channel.lock() {
         *current = Some(safe)
     }
 }
@@ -198,6 +204,11 @@ fn observe(
         if let Ok(model) = CHANNEL.lock() {
             if let Some(channel) = model.as_ref() {
                 result["channel"] = channel.clone()
+            }
+        }
+        if let Ok(model) = DESKTOP_CHANNEL.lock() {
+            if let Some(channel) = model.as_ref() {
+                result["desktopChannel"] = channel.clone()
             }
         }
     }
@@ -647,7 +658,7 @@ async fn audio(
 
 #[tauri::command]
 fn channel(window: WebviewWindow, desktop: State<'_, Desktop>, action: &str) -> Result<(), ()> {
-    if desktop.audit || (action != "cancel" && recovery::busy()) {
+    if desktop.audit || (!matches!(action, "cancel" | "desktopCancel") && recovery::busy()) {
         return Err(());
     }
     let op = match action {
@@ -658,9 +669,13 @@ fn channel(window: WebviewWindow, desktop: State<'_, Desktop>, action: &str) -> 
         "choose" => 4,
         "export" => 5,
         "review" => 6,
+        "desktopCheck" => 7,
+        "desktopDownload" => 8,
+        "desktopSave" => 9,
+        "desktopCancel" => 10,
         _ => return Err(()),
     };
-    if op != 0
+    if !matches!(op, 0 | 10)
         && (!window.is_visible().unwrap_or(false)
             || window.is_minimized().unwrap_or(true)
             || !window.is_focused().unwrap_or(false))
@@ -952,7 +967,7 @@ pub fn run() {
             {
                 window.state::<Desktop>().observer.suspend();
                 recovery::cancel();
-                unsafe { fovea_updates_command(0) }
+                unsafe { fovea_updates_command(11) }
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let desktop = window.state::<Desktop>();
@@ -965,7 +980,7 @@ pub fn run() {
                     desktop.observer.suspend();
                     let _ = window.hide();
                     unsafe {
-                        fovea_updates_command(0);
+                        fovea_updates_command(11);
                         fovea_mac_visible((!desktop.background.load(Ordering::Relaxed)).into())
                     };
                 }
