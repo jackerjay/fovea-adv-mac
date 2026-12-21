@@ -70,7 +70,7 @@ fn final_line(raw: &[u8], greeting: &[u8], registry: &Registry) -> Option<String
         return None;
     }
     let excerpt = Excerpt::from_hook(raw)?;
-    Some(format!("excerpt:{scope}:{}\n", json!(excerpt.text())))
+    Some(format!("excerpt:{scope}:{}\n", excerpt.message()))
 }
 pub fn valid_scope(scope: &str) -> bool {
     scope.len() == 16 && scope.bytes().all(|b| b.is_ascii_hexdigit())
@@ -132,10 +132,10 @@ impl Agents {
         if !self.enabled || self.scope.as_deref() != Some(scope) {
             return false;
         }
-        let Ok(text) = serde_json::from_str::<String>(body) else {
+        let Ok(text) = serde_json::from_str::<Value>(body) else {
             return false;
         };
-        Excerpt::new(&text).is_some_and(|e| self.accept(Update::Final(e)))
+        Excerpt::from_message(&text).is_some_and(|e| self.accept(Update::Final(e)))
     }
     pub fn observe(&mut self, state: &Value) {
         let generation = if state["phase"] == "online"
@@ -182,11 +182,31 @@ impl Agents {
             // A busy device needs the latest status. A clear must precede it.
             if matches!(update, Update::Clear) {
                 self.pending.clear()
-            } else if matches!(
-                self.pending.back(),
-                Some(Update::Activity(_) | Update::Final(_))
-            ) {
+            } else if self
+                .pending
+                .back()
+                .is_some_and(|old| update.supersedes(*old))
+            {
                 self.pending.pop_back();
+            } else if self.pending.len() >= 24 {
+                // Never evict the reset that clears the previous session.
+                let at = self
+                    .pending
+                    .iter()
+                    .enumerate()
+                    .position(|(i, old)| {
+                        !matches!(old, Update::Clear)
+                            && self
+                                .pending
+                                .iter()
+                                .skip(i + 1)
+                                .any(|v| v.task() == old.task())
+                    })
+                    .unwrap_or(usize::from(matches!(
+                        self.pending.front(),
+                        Some(Update::Clear)
+                    )));
+                self.pending.remove(at);
             }
             self.pending.push_back(update);
         }

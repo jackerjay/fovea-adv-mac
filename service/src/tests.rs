@@ -1183,7 +1183,12 @@ mod configuration {
     fn request() -> Request {
         Request::save(9, &STANDARD.encode(config()), &STANDARD.encode(draft())).unwrap()
     }
-    fn usb_upload(device: &mut Device<'_, Ble>, peer: &mut UnixStream, key: &[u8]) -> Vec<u8> {
+    fn usb_upload(
+        device: &mut Device<'_, Ble>,
+        peer: &mut UnixStream,
+        key: &[u8],
+        expected: [u8; 464],
+    ) -> Vec<u8> {
         let mut data = vec![];
         let mut tx = None;
         for now in 10..=14 {
@@ -1203,7 +1208,7 @@ mod configuration {
                 data.extend_from_slice(&body[7..])
             }
         }
-        assert_eq!(data, draft());
+        assert_eq!(data, expected);
         device.tick(74, 0, false).unwrap();
         assert!(recv(peer, key, 5).is_empty());
         let mut receipt = tx.unwrap();
@@ -1218,6 +1223,13 @@ mod configuration {
     }
     #[test]
     fn socket_usb_and_exact_verified_reply() {
+        usb_config_roundtrip(false);
+    }
+    #[test]
+    fn tray_voice_switch_uses_the_confirmed_profile_and_verified_reply() {
+        usb_config_roundtrip(true);
+    }
+    fn usb_config_roundtrip(tray: bool) {
         let t = Temp::new();
         let mut server = Server::open(&t.0).unwrap();
         let (s, status, session) = handshake(false);
@@ -1229,7 +1241,15 @@ mod configuration {
         stream
             .set_read_timeout(Some(Duration::from_millis(200)))
             .unwrap();
-        let task = std::thread::spawn(move || exchange(&mut &stream, &request()));
+        let (req, expected) = if tray {
+            let snapshot = fovea_adv_core::observer::snapshot(device.snapshot()).unwrap();
+            let mut hold = config();
+            hold[1] = 0;
+            (Request::voice_mode(&snapshot, 9, 26, 0).unwrap(), hold)
+        } else {
+            (request(), draft())
+        };
+        let task = std::thread::spawn(move || exchange(&mut &stream, &req));
         let mut job = None;
         for _ in 0..500 {
             server.pump(5);
@@ -1241,7 +1261,7 @@ mod configuration {
         }
         device.submit(job.unwrap(), 5).unwrap();
         assert_eq!(device.submit(request(), 6), Err(Outcome::Busy));
-        let data = usb_upload(&mut device, &mut peer, &key);
+        let data = usb_upload(&mut device, &mut peer, &key, expected);
         peer.write_all(&signed(&key, 3, 5, &data)).unwrap();
         device.tick(83, 0, false).unwrap();
         let outcome = device.completion().unwrap();
@@ -1261,7 +1281,7 @@ mod configuration {
             Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
         let (mut peer, key) = wired(&mut device, &session);
         device.submit(request(), 5).unwrap();
-        let mut data = usb_upload(&mut device, &mut peer, &key);
+        let mut data = usb_upload(&mut device, &mut peer, &key, draft());
         data[2] = 9;
         peer.write_all(&signed(&key, 3, 5, &data)).unwrap();
         device.tick(83, 0, false).unwrap();
@@ -1637,6 +1657,66 @@ mod codex {
         assert_eq!(json_line(&watcher)["agents"]["feed"], json!([]));
         server.agents.relay(|u| device.relay(u, 120)).unwrap();
         assert_eq!(&recv(&mut peer, &key, 4)[5..], &[0, 0]);
+    }
+    #[test]
+    fn keyed_activity_from_hook_to_usb_and_ble() {
+        let (s, status, session) = handshake(false);
+        let mut device =
+            Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
+        let (mut peer, key) = wired(&mut device, &session);
+        let mut agents = Agents::default();
+        agents.configure(Link::Native);
+        agents.observe(&json!({"phase":"online","verified":true,"generation":9,"binding":"local"}));
+        let raw = |id: &str, name: &str| {
+            json!({"hook_event_name":name,"session_id":id,"tool_name":"apply_patch","prompt":"never-forward"}).to_string()
+        };
+        let mut info = [1, 16, 1, 4, 0, 4, 14, 0, 1, 0, 0, 0, 0x7d, 255, 3, 0];
+        device.state.info(&info);
+        let mut ids = Vec::new();
+        for (id, name) in [
+            ("private-1", "PreToolUse"),
+            ("private-2", "PreToolUse"),
+            ("private-1", "PermissionRequest"),
+        ] {
+            let event = Event::hook(raw(id, name).as_bytes()).unwrap();
+            assert!(!event.line().contains("private"));
+            let parsed =
+                Event::from_message(&serde_json::from_str(&event.line()[6..]).unwrap()).unwrap();
+            let u = Update::Activity(parsed);
+            ids.push(u.task());
+            agents.accept(u);
+        }
+        assert_ne!(ids[0], ids[1]);
+        assert_eq!(ids[0], ids[2]);
+        assert!(!agents.status().to_string().contains("never-forward"));
+        for (i, id) in ids.iter().enumerate() {
+            agents
+                .relay(|u| device.relay(u, 110 + i as u64 * 110))
+                .unwrap();
+            let packet = recv(&mut peer, &key, 4);
+            assert_eq!(packet[0], 6);
+            assert_eq!(packet[6], if i == 2 { 2 } else { 1 });
+            assert_eq!(&packet[7..11], &id.to_le_bytes());
+            assert_eq!(&packet[11..], b"Edit");
+        }
+        let u = Update::Activity(Event::hook(raw("private-1", "Stop").as_bytes()).unwrap());
+        info[14] = 1;
+        device.state.info(&info);
+        assert!(device.relay(u, 550).unwrap());
+        assert_eq!(recv(&mut peer, &key, 4)[0], 3);
+        let (s, status, session) = handshake(false);
+        let mut ble =
+            Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
+        ble.event(&[&[2, 9][..], &state()].concat(), 1).unwrap();
+        ble.event(&[&[2, 12][..], &config()].concat(), 2).unwrap();
+        info[14] = 3;
+        ble.state.info(&info);
+        assert!(ble.relay(u, 3).unwrap());
+        let wire = ble.radio().0.last().unwrap();
+        let n = wire.len() - 16;
+        assert_eq!(wire[n..], mac(&session, &wire[2..n])[..16]);
+        assert_eq!(wire[8], 6);
+        assert_eq!(&wire[15..19], &ids[0].to_le_bytes());
     }
     #[test]
     fn signed_ble_does_not_interleave_with_management() {

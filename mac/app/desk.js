@@ -127,41 +127,46 @@ function drawMic(){
   $('micEditor').replaceChildren(mode,line);
 }
 
-// The native menu only selects a mode in the existing undoable draft. The
-// normal Save to ADV confirmation remains the sole way to write that draft.
-function openFromTray(target,mode,generation,revision){
+// Voice mode is handled by the native tray. Navigation never edits a draft.
+function openFromTray(target){
   if(target==='about'){showAbout();return}
   if(document.querySelector('dialog[open]')||fwInProgress()||updateBusy())return;
   if(['home','records','prefs','voice'].includes(target)){goPage(target);return}
-  if(!['shortcut','profile'].includes(target))return;
+  if(target!=='shortcut')return;
   goPage('voice');
-  const d=live4;
-  if(target==='profile'&&(mode===0||mode===1)&&draft4[1]!==mode&&
-      state.phase==='online'&&state.verified&&state.binding==='local'&&
-      generation===state.generation&&generation===owner4&&d?.config===base4&&
-      revision===d.revision&&revision===rev4()&&['ready','saved'].includes(d.sync)&&
-      !d.recording&&!['speaking','draining','pausing'].includes(state.voice?.stage)){
-    change4(()=>draft4[1]=mode);
-  }
   window.syncDotPickers();
   $('micEditor').scrollIntoView({block:'center'});
-  if(target==='shortcut')$('voiceShortcut-trigger')?.focus({preventScroll:true});
+  $('voiceShortcut-trigger')?.focus({preventScroll:true});
 }
 
 const petTitles4=()=>language==='en'?AdvTheme.pets.map(p=>p.name):AdvOS.pets.map(p=>p[0]);
+// Only stable, locally assigned session identifiers participate in counts.
+// Legacy unkeyed events remain visible as activity, never as extra tasks.
 function companionFeed(translate){
-  const statuses=['idle','run','wait','stop','done','fail'];
-  const items=(state.agents?.feed||[]).filter(e=>e.state>0&&e.state<=5).map(e=>({
-    state:statuses[e.state],label:translate(AdvOS.scenarios[e.state-1][2]),
-    text:e.text||e.tool||'Codex',at:e.at*1000,excerpt:!!e.text
-  }));
-  return items.length?[{name:'Codex',tag:'',items}]:[];
+  const statuses=['idle','run','wait','stop','done','fail'],groups=new Map();
+  for(const [i,e] of (state.agents?.feed||[]).entries()){
+    if(!(e.state>0&&e.state<=5))continue;
+    const id=Number.isInteger(e.task)&&e.task>0&&e.task<=0xffffffff?e.task:0;
+    if(!groups.has(id))groups.set(id,{id,source:'codex',name:'Codex',
+      tag:id?(id&65535).toString(16).toUpperCase().padStart(4,'0'):'',items:[]});
+    groups.get(id).items.push({index:i,state:statuses[e.state],label:translate(AdvOS.scenarios[e.state-1][2]),
+      text:e.text||e.tool||'Codex',at:e.at*1000,excerpt:!!e.text});
+  }
+  return [...groups.values()];
+}
+function keyedFeed(translate){
+  const all=companionFeed(translate),tasks=all.filter(task=>task.id);
+  return tasks.length?tasks:all;
+}
+function drawPanel4(ctx,os){
+  if(os.feed[0]?.id||os.example||(!os.feed.length&&live4?.agentTasks))AgentTasks.draw(ctx,os);
+  else AdvOS.draw(ctx,os);
 }
 // Overview uses the reported companion. Editing and previewing use the draft.
 function panel4(id,pet,nav=false){
   const online=state.phase==='online',usb=live4?.keyboard==='USB';
-  AdvOS.draw($(id).getContext('2d',{willReadFrequently:true}),{
-    translate:t,language,view:0,nav,pet,poses:{},live:true,feed:companionFeed(t),
+  drawPanel4($(id).getContext('2d',{willReadFrequently:true}),{
+    translate:t,language,view:0,nav,pet,poses:{},live:true,feed:keyedFeed(t),
     tick:motion4.matches?0:Math.floor(performance.now()/110),activeLayer:live4?.layer,
     keyboard:online&&state.keyboard,mic:online&&state.voiceReady,usb,ble:online&&!usb,
     battery:online&&!state.stale?state.battery??-1:-1,
@@ -204,13 +209,38 @@ function drawAgents(){
   $('clearEvents').disabled=!list.length;
   $('clearEvents').onclick=()=>send('agents:clear');
   const text=window.foveaHost?.agentText()||[];
-  const log=$('agentLog');log.replaceChildren();
+  const log=$('agentLog'),groups=companionFeed(t);
+  const tasks=groups.filter(task=>task.id),summary=AgentTasks.summary(tasks);
+  const expanded=new Set(Array.from(log.querySelectorAll('details[open]'),e=>e.dataset.task));
+  const focused=log.contains(document.activeElement)?document.activeElement.closest('details')?.dataset.task:null;
+  const old=log.querySelector('details');
+  const title=$('agentHeading');
+  title.removeAttribute('data-t');
+  title.textContent=tasks.length?p4('任务','Tasks'):p4('最近动态','Recent activity');
+  txt('agentCounts',tasks.length?p4(summary.running+' 运行中 · '+summary.waiting+' 待确认',
+      summary.running+' running · '+summary.waiting+' waiting'):'');
+  log.replaceChildren();
   if(!list.length)log.append(node4('p','fine',p4('暂无活动。接入后开始一次 Codex 任务。','No activity yet. Start a Codex task after connecting.')));
-  for(const [i,e] of list.entries()){
+  function eventRow(i){
+    const e=list[i];
     const item=node4('div','event4');
     item.append(node4('time','caption',clock(e.at)),node4('strong','state4 s'+e.state,status[e.state]),node4('span','',text[i]||e.text||e.tool||'Codex'));
-    log.append(item);
+    return item;
   }
+  if(!tasks.length){list.forEach((_,i)=>log.append(eventRow(i)));return}
+  for(const task of summary.groups[0].tasks){
+    const e=list[task.items[0].index],detail=node4('details','agentTask','');
+    detail.dataset.task=String(task.id);
+    detail.open=expanded.has(detail.dataset.task)||(!old&&task===summary.groups[0].tasks[0]);
+    const header=node4('summary','',p4('任务 #','Task #')+task.tag);
+    header.append(node4('span','caption',clock(e.at)),node4('strong','state4 s'+e.state,status[e.state]));
+    detail.append(header);
+    for(const item of task.items)detail.append(eventRow(item.index));
+    if(e.state===2)detail.append(node4('p','fine',p4('请在 Codex 中处理询问。','Respond in Codex.')));
+    log.append(detail);
+    if(focused===detail.dataset.task)header.focus({preventScroll:true});
+  }
+  for(const item of groups.find(task=>!task.id)?.items||[])log.append(eventRow(item.index));
 }
 function syncDraft4(d,reload=false){
   if(d?.config && (reload||(!changed4()&&(base4!==d.config||owner4!==state.generation)))){

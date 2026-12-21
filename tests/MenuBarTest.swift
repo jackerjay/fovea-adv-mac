@@ -90,6 +90,23 @@ struct MenuBarTest {
         sample["voice"] = ["audio": "ready", "stage": "ready"]
         let ready = model()
         precondition(ready.ready && ready.enabled && ready.canToggle && ready.canEdit)
+        sample["modeControl"] = true
+        precondition(model().canEdit)
+        sample["modeControl"] = false
+        sample["modeStatus"] = "editing"
+        precondition(!model().canEdit && model(true).modeHint == "Unsaved changes in the main window")
+        sample["modeStatus"] = "saving"
+        let saving = model()
+        precondition(!saving.canEdit && !saving.canToggle && saving.modeSaving && saving.profile?.mode == 1)
+        sample["modeControl"] = true
+        sample["modeStatus"] = "busy"
+        precondition(model().canEdit && model().profile?.mode == 1 && model().modeHint!.contains("重试"))
+        sample["modeStatus"] = nil
+        sample["modeControl"] = nil
+        sample["stale"] = true
+        precondition(!model().canEdit)
+        sample["stale"] = false
+        print("PASS tray mode guards, pending, retry, unsaved draft and stale device")
         func withCard(_ card: String, _ en: Bool = false) -> TrayState {
             var input = sample
             input["history"] = ["protocol":"H1","enabled":true,"card":card]
@@ -166,7 +183,8 @@ struct MenuBarTest {
             "voice":["audio":"ready","stage":"ready"],
             "desk":["config":config(),"sync":"ready","revision":7,"recording":0]
         ], english: false, blocked: false, readOnly: true, now: now)
-        precondition(preview.ready && !preview.canToggle && preview.canEdit)
+        precondition(preview.ready && !preview.canToggle && !preview.canEdit)
+        save("saving", saving)
         save("preview", preview)
         save("stopped", stopped)
         save("stopped-en", stoppedEn)

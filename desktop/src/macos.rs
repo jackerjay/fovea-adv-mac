@@ -96,6 +96,28 @@ struct Desktop {
     audit: bool,
     english: AtomicBool,
     background: AtomicBool,
+    editing: AtomicBool,
+    tray_mode: Mutex<Option<ModeSave>>,
+}
+
+struct ModeSave {
+    generation: u64,
+    revision: u32,
+    result: Option<String>,
+}
+
+impl ModeSave {
+    fn status(&self, data: &Value) -> Option<&str> {
+        if data["generation"] != self.generation || data["desk"]["revision"] != self.revision {
+            return None;
+        }
+        // The control only moves when the device observer reports the new
+        // config. A "saved" result on the command socket can arrive first.
+        match self.result.as_deref() {
+            None | Some("saved") => Some("saving"),
+            other => other,
+        }
+    }
 }
 
 // SAFETY contract: the AppKit entry points run on the main thread.
@@ -125,6 +147,14 @@ extern "C" {
 
 extern "C" fn navigate(page: i32, mode: i32, generation: i64, revision: i64) {
     let Some(app) = APP.get() else { return };
+    if page == 5 {
+        if generation > 0 && matches!(mode, 0 | 1) {
+            if let Ok(revision) = u32::try_from(revision) {
+                switch_mode(app, generation as u64, revision, mode as u8);
+            }
+        }
+        return;
+    }
     if page == 6 && generation > 0 && matches!(mode, 0 | 1) {
         let app = app.clone();
         tauri::async_runtime::spawn_blocking(move || {
@@ -132,12 +162,69 @@ extern "C" fn navigate(page: i32, mode: i32, generation: i64, revision: i64) {
         });
         return;
     }
-    let Some(name) =
-        ["home", "prefs", "voice", "shortcut", "records", "profile"].get(page as usize)
-    else {
+    let Some(name) = ["home", "prefs", "voice", "shortcut", "records"].get(page as usize) else {
         return;
     };
-    open_main(app, name, mode, generation, revision);
+    open_main(app, name);
+}
+
+fn refresh_tray(app: &AppHandle) {
+    let desktop = app.state::<Desktop>();
+    native_update(
+        &desktop.observer.current(),
+        desktop.english.load(Ordering::Relaxed),
+    );
+}
+
+// Called only by the native status item. There is no hidden-window write API.
+fn switch_mode(app: &AppHandle, generation: u64, revision: u32, mode: u8) {
+    use fovea_adv_core::edit::{Outcome, Request};
+    let desktop = app.state::<Desktop>();
+    if desktop.audit || recovery::busy() || desktop.editing.load(Ordering::Relaxed) {
+        return;
+    }
+    let snapshot = desktop.observer.current();
+    let Ok(request) = Request::voice_mode(&snapshot, generation, revision, mode) else {
+        refresh_tray(app);
+        return;
+    };
+    {
+        let Ok(mut job) = desktop.tray_mode.lock() else {
+            return;
+        };
+        if job
+            .as_ref()
+            .is_some_and(|j| j.result.is_none() || j.status(&snapshot) == Some("saving"))
+        {
+            return;
+        }
+        *job = Some(ModeSave {
+            generation,
+            revision,
+            result: None,
+        });
+    }
+    refresh_tray(app);
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let desktop = app.state::<Desktop>();
+        let send = || {
+            if recovery::busy() || desktop.editing.load(Ordering::Relaxed) {
+                return Err(Outcome::Busy);
+            }
+            request.check(&desktop.observer.current())?;
+            let home = app.path().home_dir().map_err(|_| Outcome::Unavailable)?;
+            crate::observer::configure(&home, &request)
+        };
+        let result = send().unwrap_or_else(|e| e.label().into());
+        if let Ok(mut job) = desktop.tray_mode.lock() {
+            if let Some(job) = job.as_mut() {
+                job.result = Some(result);
+            }
+        }
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || refresh_tray(&handle));
+    });
 }
 
 fn reveal_main(app: &AppHandle) -> Option<WebviewWindow> {
@@ -148,17 +235,33 @@ fn reveal_main(app: &AppHandle) -> Option<WebviewWindow> {
     Some(window)
 }
 
-fn open_main(app: &AppHandle, name: &'static str, mode: i32, generation: i64, revision: i64) {
+fn open_main(app: &AppHandle, name: &'static str) {
     if let Some(window) = reveal_main(app) {
         // Only fixed tray and application menu destinations. No device strings in eval.
-        let _ = window.eval(format!(
-            "openFromTray('{name}',{mode},{generation},{revision})"
-        ));
+        let _ = window.eval(format!("openFromTray('{name}')"));
     }
 }
 fn native_update(data: &Value, english: bool) -> i32 {
     let mut model = data.clone();
-    if !recovery::busy() && APP.get().is_some_and(|a| !a.state::<Desktop>().audit) {
+    model["modeControl"] = false.into();
+    if let Some(app) = APP
+        .get()
+        .filter(|a| !recovery::busy() && !a.state::<Desktop>().audit)
+    {
+        let desktop = app.state::<Desktop>();
+        let editing = desktop.editing.load(Ordering::Relaxed);
+        if let Ok(job) = desktop.tray_mode.lock() {
+            let status = job.as_ref().and_then(|j| j.status(data));
+            let pending =
+                job.as_ref().is_some_and(|j| j.result.is_none()) || status == Some("saving");
+            let supported = data["desk"]["configProtocol"] == fovea_adv_core::edit::PROTOCOL;
+            model["modeControl"] = (supported && !editing && !pending).into();
+            if editing {
+                model["modeStatus"] = "editing".into();
+            } else if let Some(status) = status {
+                model["modeStatus"] = status.into();
+            }
+        }
         let generation = data["generation"].as_u64().unwrap_or(0);
         let enable = data["voiceReady"] != true;
         model["bridgeControl"] = fovea_adv_core::bridge::Request { generation, enable }
@@ -180,7 +283,14 @@ fn observe(
     desktop: State<'_, Desktop>,
     since: u64,
     screen: Option<(u64, u32)>,
+    editing: Option<bool>,
 ) -> Value {
+    if let Some(editing) = editing {
+        if !desktop.audit && desktop.editing.swap(editing, Ordering::Relaxed) != editing {
+            let app = window.app_handle().clone();
+            let _ = window.run_on_main_thread(move || refresh_tray(&app));
+        }
+    }
     let screen = screen.filter(|_| {
         !desktop.audit
             && window.is_visible().unwrap_or(false)
@@ -901,6 +1011,8 @@ pub fn run() {
         audit: checking,
         english: AtomicBool::new(false),
         background: AtomicBool::new(false),
+        editing: AtomicBool::new(false),
+        tray_mode: Mutex::new(None),
     };
     let app = tauri::Builder::default()
         .manage(desktop)
@@ -908,8 +1020,8 @@ pub fn run() {
         .on_menu_event(move |app, event| {
             if !checking {
                 match event.id().as_ref() {
-                    app_menu::ABOUT => open_main(app, "about", -1, -1, -1),
-                    app_menu::SETTINGS => open_main(app, "prefs", -1, -1, -1),
+                    app_menu::ABOUT => open_main(app, "about"),
+                    app_menu::SETTINGS => open_main(app, "prefs"),
                     app_menu::SHOW_MAIN => {
                         reveal_main(app);
                     }
@@ -965,11 +1077,9 @@ pub fn run() {
             let handle = app.handle().clone();
             let home = app.path().home_dir()?;
             let state = app.state::<Desktop>();
-            state.observer.start(&home, move |value| {
-                let en = handle.state::<Desktop>().english.load(Ordering::Relaxed);
-                let _ = handle.run_on_main_thread(move || {
-                    native_update(&value, en);
-                });
+            state.observer.start(&home, move |_| {
+                let app = handle.clone();
+                let _ = handle.run_on_main_thread(move || refresh_tray(&app));
             });
             if !checking {
                 window.show()?;

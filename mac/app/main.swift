@@ -226,16 +226,21 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         guard !smoke, !background else { return }
         let current = trayState
         let target: String
-        var requested = -1
         switch action {
         case .bridge(let start):
             guard current.generation == presented.generation, current.canToggle, current.enabled != start else { return }
             voiceCommand(start ? "start" : "pause")
             return
         case .profile(let mode):
-            guard current.canEdit, current.generation == presented.generation, current.revision == presented.revision else { return }
-            target = "profile"
-            requested = mode
+            guard current.canEdit, presented.canEdit, !recording,
+                  let gen = current.generation, gen == presented.generation,
+                  current.revision == presented.revision, current.profile == presented.profile,
+                  mode == 0 || mode == 1, mode != current.profile?.mode,
+                  let desk = snapshot["desk"] as? [String: Any], let saved = desk["config"] as? String,
+                  var bytes = Data(base64Encoded: saved), bytes.count == 464 else { return }
+            bytes[1] = UInt8(mode)
+            send("desk:\(gen):\(bytes.base64EncodedString())")
+            return
         case .home: target = "home"
         case .settings: target = "prefs"
         case .voice: target = "voice"
@@ -244,9 +249,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
         }
         openWindow()
         guard loaded, isLocalPage(web.url), !firmware.busy, !updating else { return }
-        web.callAsyncJavaScript("openFromTray(target,mode,generation,revision)",
-                                arguments: ["target": target, "mode": requested,
-                                            "generation": current.generation ?? -1, "revision": current.revision ?? -1],
+        web.callAsyncJavaScript("openFromTray(target)", arguments: ["target": target],
                                 in: nil, in: .page, completionHandler: nil)
     }
 

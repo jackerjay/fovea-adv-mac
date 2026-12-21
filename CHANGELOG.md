@@ -6,6 +6,21 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
+### Build 57 · Standard Apple Silicon preview
+
+- The disk image includes the menu bar controls from build 55 and the task monitor from build 56. Use firmware 0.4.14 to see tasks on the device.
+- This build supports signed USB updates on a paired ADV. The first-install and recovery images stay outside the standard DMG.
+
+### Build 56 · Codex tasks
+
+- Track running tasks and pending requests by session. Open a task to see its recent activity. Reply to pending requests in Codex.
+- The Mac sends a short task identifier to compatible firmware. Older firmware continues to receive status events. Message excerpts remain opt-in.
+
+### Build 55 · Voice mode in the menu bar
+
+- Switch between Typeless and Hold without opening the main window. The panel shows the new shortcut after ADV confirms the change.
+- Each mode keeps its own shortcut. Switching pauses during dictation, firmware updates and unsaved edits in the main window.
+
 ### Build 54 · Standard Apple Silicon preview
 
 - This build brings the clock, menu and window changes from builds 52 and 53 together in the standard disk image.

@@ -881,10 +881,15 @@ impl<'a, R: Radio> Device<'a, R> {
         {
             return Ok(false);
         }
+        let keyed = self.state.data["desk"]["agentTasks"] == true;
         if self.state.route() == Route::Usb {
-            self.wire(4, &update.payload(wall() as u32), now);
+            self.wire(4, &update.packet(wall() as u32, 90, keyed), now);
         } else {
-            let body = update.limited(wall() as u32, self.radio.max_write().saturating_sub(22));
+            let body = update.packet(
+                wall() as u32,
+                self.radio.max_write().saturating_sub(22),
+                keyed,
+            );
             if body.len() + 22 > self.radio.max_write() {
                 return Ok(false);
             }

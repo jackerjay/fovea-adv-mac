@@ -172,6 +172,14 @@ kbd {border:1px solid #d8d7d1;box-shadow:0 2px #e4e2dc;border-radius:6px;padding
 #connectAgent {margin-left:auto}
 .historyHeading {margin:30px 0 15px}
 .event4 {gap:21px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:14px}
+#agentCounts {margin-right:auto;margin-left:16px;font-size:13px}
+.agentTask {border-top:1px solid var(--rule)}
+.agentTask summary {padding:14px 0;cursor:pointer;font-size:14px;font-weight:600}
+.agentTask summary::marker {color:var(--muted)}
+.agentTask summary span,.agentTask summary strong {float:right;margin-left:20px}
+.agentTask summary span {font-weight:400;font-variant-numeric:tabular-nums}
+.agentTask .event4 {margin-left:19px;padding:9px 0;border:0}
+.agentTask .fine {margin-left:19px}
 .event4 time {font-variant-numeric:tabular-nums}
 .event4 strong {min-width:80px}
 .event4 span {overflow-wrap:anywhere}

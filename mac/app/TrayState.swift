@@ -44,6 +44,8 @@ struct TrayState: Equatable {
     let historyStatus: String
     let profile: TrayProfile?
     let canEdit: Bool
+    let modeSaving: Bool
+    let modeHint: String?
     let ready: Bool
     let canTalk: Bool
     let updating: Bool
@@ -65,6 +67,18 @@ struct TrayState: Equatable {
         let update = snapshot["update"] as? [String: Any]
         let phase = update?["stage"] as? String ?? ""
         updating = ["confirm","write","verify","restart"].contains(phase)
+        let modeStatus = snapshot["modeStatus"] as? String
+        modeSaving = modeStatus == "saving" || desk["sync"] as? String == "saving"
+        switch modeStatus {
+        case "editing": modeHint = t("主窗口有未保存的更改", "Unsaved changes in the main window")
+        case "saving": modeHint = t("正在保存并核对语音模式…", "Saving and verifying voice mode…")
+        case "busy": modeHint = t("设备正忙，请松开按键后重试", "Release the keys and try again")
+        case "storage": modeHint = t("ADV 保存失败，请重试", "ADV could not save. Try again.")
+        case "mtu": modeHint = t("蓝牙连接受限，请用 USB 重试", "Bluetooth packet too small. Try USB.")
+        case "unknown", "conflict", "mismatch": modeHint = t("模式未确认，请重新读取设备", "Mode unconfirmed. Refresh the device.")
+        case nil: modeHint = nil
+        default: modeHint = t("未能切换模式，请检查连接", "Could not switch mode. Check connection.")
+        }
         showServiceSettings = serviceSettings && snapshot["phase"] as? String == "stopped" && !blocked && !updating
         let blocked = blocked || updating
         let stage = voice["stage"] as? String ?? "idle"
@@ -95,7 +109,7 @@ struct TrayState: Equatable {
         enabled = owns || stage == "reconnecting" || local && ["starting", "pausing"].contains(stage)
         let capable = voice["protocol"] as? String == "V1"
             ? voice["capacity"] as? Bool == true : (snapshot["mtu"] as? Int ?? 0) >= 99
-        canToggle = !readOnly && !blocked && !other && generation != nil && audioReady &&
+        canToggle = !readOnly && !blocked && !modeSaving && !other && generation != nil && audioReady &&
             (owns || stage == "reconnecting" || (local && capable &&
              ["idle", "paired", "paused", "error"].contains(stage)))
         active = local && ["speaking", "draining", "pausing"].contains(stage)
@@ -106,8 +120,13 @@ struct TrayState: Equatable {
         let failure = voice["protocol"] as? String == "V1" && audioReady && !enabled
             ? voice["error"] as? String : nil
         profile = local && snapshot["verified"] as? Bool == true ? TrayProfile(desk["config"] as? String) : nil
-        canEdit = profile != nil && generation != nil && revision != nil && !blocked && !active &&
-            ["ready", "saved"].contains(desk["sync"] as? String ?? "") && desk["recording"] as? Int == 0
+        let modeControl = snapshot["modeControl"] as? Bool ?? (!serviceSettings && !readOnly)
+        canEdit = modeControl && !modeSaving && profile != nil && generation != nil && revision != nil &&
+            !blocked && !active && snapshot["stale"] as? Bool != true &&
+            desk["wifiBusy"] as? Bool != true && desk["privateScreen"] as? Bool != true &&
+            ["ready", "idle", "paused"].contains(stage) &&
+            ["ready", "saved", "busy", "storage", "mtu", "invalid"].contains(desk["sync"] as? String ?? "") &&
+            desk["recording"] as? Int == 0
 
         let status: String
         if updating { status = t("正在更新固件", "Updating firmware") }

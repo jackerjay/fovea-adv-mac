@@ -67,7 +67,11 @@ private final class TrayHost: NSObject {
         case .voice: (page, mode) = (2,-1)
         case .shortcut: (page, mode) = (3,-1)
         case .history: (page, mode) = (4,-1)
-        case let .profile(value): (page, mode) = (5,Int32(value))
+        case let .profile(value):
+            guard previous.canEdit, state.canEdit, previous.generation == state.generation,
+                  previous.revision == state.revision, previous.profile == state.profile,
+                  value == 0 || value == 1, value != state.profile?.mode else { return }
+            (page, mode) = (5,Int32(value))
         case let .bridge(enable):
             guard previous.canToggle, previous.enabled != enable else {return}
             (page, mode) = (6,enable ? 1 : 0)

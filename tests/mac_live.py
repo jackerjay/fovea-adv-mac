@@ -328,7 +328,7 @@ def check(page):
                  agents=dict(installed=True, feed=[event]))
     feed(**model)
     page.evaluate("AdvArt.ready.then(()=>true)")
-    # Menu bar selections must go through the existing draft, never a service write.
+    # Web navigation must never edit the voice profile or submit a config.
     assert page.evaluate("""() => {
         const sentCount=sent.length, saved=base4;
         for(const section of ['home','prefs','records','voice']){
@@ -337,12 +337,9 @@ def check(page):
         }
         openFromTray('shortcut',-1,13,7);
         if(!document.activeElement.matches('#micEditor .dot-trigger'))throw Error('Tray shortcut');
-        openFromTray('profile',0,12,7);
-        openFromTray('profile',0,13,6);
-        if(changed4())throw Error('Stale tray command');
+        openFromTray('home');
         openFromTray('profile',0,13,7);
-        if(page!=='voice'||draft4[1]!==0||base4!==saved||!changed4())throw Error('Tray mode');
-        document.querySelector('#voice .configActions button').click();
+        if(page!=='home'||base4!==saved)throw Error('Unexpected profile navigation');
         return !changed4()&&draft4[1]===1&&sent.length===sentCount;
     }""")
     page.click('nav [data-page="keys"]')

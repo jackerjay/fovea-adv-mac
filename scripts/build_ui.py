@@ -39,7 +39,7 @@ def build_ui(ui, version, app_version, app_build):
     drawing = (PROTO / "mac-history.js").read_text().split("function historyArt(){", 1)[1].split("`", 2)[1]
     (ui / "index.html").write_text(html.replace("<!-- HISTORY_ART -->", drawing))
     js = "\n".join((APP / name).read_text() for name in (
-        "live.js", "voice.js", "desk.js", "map.js", "history.js", "screen.js", "firmware.js", "drive.js"))
+        "live.js", "voice.js", "desk.js", "map.js", "history.js", "preview-menus.js", "screen.js", "firmware.js", "drive.js"))
     import base64
     sys.path.insert(0, str(ROOT / "scripts"))
     from tiles import graphics
@@ -48,6 +48,7 @@ def build_ui(ui, version, app_version, app_build):
     for notice in (PROTO / "references/ADV-FONT-LICENSE.txt", PROTO / "theme-art/ICON-LICENSE.txt",
                    ROOT / "outputs/ADV-Theme-Credits.md"):
         shutil.copyfile(notice, ui / notice.name)
+    tasks = (PROTO / "agent-tasks.js").read_text()
     factory = (PROTO / "factory.js").read_text()
     js = js.replace("__FIRMWARE_VERSION__", version)
     origin = re.search(r'githubDirectory = "https://([^"]+)"', (APP / "FirmwareChannel.swift").read_text())[1]
@@ -56,7 +57,7 @@ def build_ui(ui, version, app_version, app_build):
     translations = json.loads((PROTO / "en.json").read_text()) | json.loads((APP / "en.json").read_text())
     labels = set(re.findall('data-t="([^"]+)"', html) + re.findall(r"\bt\('([^']+)'\)", js))
     # Include names and hints selected by index, as well as translated literals.
-    for source in (factory, (PROTO / "adv-os.js").read_text(), (PROTO / "adv-art.js").read_text(),
+    for source in (factory, tasks, (PROTO / "adv-os.js").read_text(), (PROTO / "adv-art.js").read_text(),
                    (APP / "screen.js").read_text()):
         labels.update(key for key in translations if key and key in source)
     used = set(re.findall('data-icon="([^"]+)"', html) + re.findall(r"^\s*\['([a-z]\w*)',", js, re.M))
@@ -66,4 +67,4 @@ def build_ui(ui, version, app_version, app_build):
         if js.count(marker) != 1:
             raise ValueError("Missing live.js template marker " + name)
         js = js.replace(marker, json.dumps({k: table[k] for k in sorted(keys)}, ensure_ascii=False))
-    (ui / "live.js").write_text(lcd + ";\n" + graphics() + ";\n" + factory + ";\n" + js)
+    (ui / "live.js").write_text(lcd + ";\n" + graphics() + ";\n" + tasks + ";\n" + factory + ";\n" + js)

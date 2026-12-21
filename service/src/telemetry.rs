@@ -73,6 +73,7 @@ impl Telemetry {
             if build > 0 {
                 self.data["firmwareBuild"] = build.into();
                 self.data["desk"]["clockLocal"] = (raw[13] & 0x10 != 0).into();
+                self.data["desk"]["agentTasks"] = (raw[14] & 2 != 0).into();
                 self.data["desk"]["clockUTC"] = (raw[14] & 1 != 0).into();
                 if raw[14] & 1 != 0 {
                     self.data["desk"]["clockValid"] = self.clock_valid.into();

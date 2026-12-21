@@ -8,6 +8,23 @@ const screenPreview=(()=>{
   const directions={ArrowLeft:52,ArrowUp:39,ArrowDown:53,ArrowRight:54,Enter:41,Escape:0};
   const codes=[65535,0x806,0x819,0x81d,0x519,110,0,0x2f1,0x3f1];
   const quick=[...AdvOS.quick,'MO(2)','MO(3)'],path=[];
+  const navigation=previewMotion();
+  let lastAction='',animateUntil=0,request=0;
+  function drawLocal(){
+    const action=[os.view,os.sub,os.setting,os.layer,os.key,os.choice,os.agent,os.detail,os.part,
+      os.pet,os.netRow,os.airRow,os.pendingLanguage,os.nav].join('/');
+    if(action!==lastAction){
+      lastAction=action;
+      animateUntil=performance.now()+175;
+    }
+    navigation.begin(os);
+    if(os.view>=2)previewMenu(ctx,os,navigation.slide);
+    else drawPanel4(ctx,os);
+    navigation.present(ctx);
+    if(!request&&!motion4.matches&&!document.hidden&&performance.now()<animateUntil){
+      request=requestAnimationFrame(()=>{request=0;frame()});
+    }
+  }
   const typingLayer=()=>path.at(-1)?.layer??0;
   function releaseKeys(){path.length=0;fn=false;typing=''}
   const wrap=(i,n)=>(i+n)%n;
@@ -57,7 +74,9 @@ const screenPreview=(()=>{
     if(mirror===1){stock.press(key==='Escape'?-1:directions[key]);update();return}
     if(!isOS()||!os.nav)return;
     if((os.sub==='voice'||os.sub==='connection')&&key!=='Escape')return;
-    if(key==='Escape'){
+    if(os.view===1&&(os.feed[0]?.id||os.example)&&(os.sub||(!dx&&key!=='Escape'))){
+      AgentTasks.move(os,dx,dy,key);
+    }else if(key==='Escape'){
       if(os.sub){os.sub=os.sub==='action'?'keys':'';os.detail=os.part=0;}
       else if(os.view)return go(0);
       else return toggle();
@@ -76,14 +95,14 @@ const screenPreview=(()=>{
         os.layer=wrap(os.layer+dy,4);
         if(enter)os.sub='keys';
       }else if(os.sub==='keys'){
-        os.key=wrap(os.key+dy*14+dx,56);
+        os.key=dx?os.key-os.key%14+wrap(os.key%14+dx,14):wrap(os.key+dy*14,56);
         if(enter&&!reserved4(os.layer,os.key)){
           os.sub='action';
           const current=codes.indexOf(mapped(os.layer,os.key,true));
           os.choice=current<0?codes.length:current;
         }
       }else{
-        os.choice=wrap(os.choice+dy,os.actions.length);
+        if(dy)do{os.choice=wrap(os.choice+dy,os.actions.length)}while(codes[os.choice]===((os.layer<<8)|241));
         if(enter){
           os.sub='keys';layer4=os.layer;key4=os.key;
           if(os.choice<codes.length)assign(codes[os.choice]);
@@ -170,11 +189,18 @@ const screenPreview=(()=>{
         exampleIndex=index;
         const [state,,label,text]=AdvOS.scenarios[index];
         const name=AdvArt.group(os.pet)?AdvArt.design(6+os.pet%3).name:'Codex';
-        os.feed=[{name,tag:translate('示例'),items:[{state,label:translate(label),text:translate(text),at:Date.now()}]}];
+        os.agent=0;os.feed=[{id:'example',source:name==='Claude Code'?'claude':name==='DeepSeek'?'deepseek':'codex',name,tag:translate('示例'),items:[{state,label:translate(label),text:translate(text),at:Date.now()}]}];
       }
     }else{
-      os.feed=companionFeed(translate);
-      if(os.detail>=(os.feed[0]?.items.length||0)){os.detail=os.part=0;if(os.sub==='log')os.sub=''}
+      const prev=os.feed?.[os.agent],current=prev?.items[os.detail];
+      os.feed=keyedFeed(translate);
+      const keep=os.view===1&&os.sub?os.feed.findIndex(task=>task.id===prev?.id):-1;
+      os.agent=Math.max(0,keep);
+      if(os.view===1&&os.sub&&keep<0){os.detail=os.part=0;os.sub=''}
+      if(os.view===1&&os.sub==='log'&&os.detail&&current){
+        const index=os.feed[os.agent].items.findIndex(e=>e.at===current.at&&e.state===current.state);
+        os.detail=Math.max(0,index);
+      }
     }
     os.example=!!example;os.live=!example;
   }
@@ -243,7 +269,10 @@ const screenPreview=(()=>{
     if(os.sub==='voice'||os.sub==='connection')return p4('Esc 返回系统设置','Esc to return to Settings');
     if(os.sub==='action')return p4('↑↓ 选动作，Enter 加入草稿','↑↓ Choose, Enter to edit draft');
     if(os.sub==='keys')return t(reserved4(os.layer,os.key)?'系统保留键，请换一个':'方向键选键，Enter 修改');
-    if(os.sub==='log')return t('↑↓ 选消息，← → 读全文');
+    if(os.sub==='log')return os.live&&os.detail===0&&os.feed[os.agent]?.items[0]?.state==='wait'?
+      p4('请在 Codex 中处理询问','Respond in Codex'):t('↑↓ 选消息，← → 读全文');
+    if(os.view===1&&os.feed[0]?.id)return os.sub==='tasks'?p4('↑↓ 选择任务，Enter 查看历史','↑↓ Select task, Enter for history'):
+      p4('↑↓ 选择 Agent，Enter 查看任务','↑↓ Select agent, Enter for tasks');
     return [t('← → 翻页，↑ ↓ 换伙伴'),os.feed.length?p4('↑↓ 选消息，Enter 查看','↑↓ Choose, Enter to read'):t('← → 翻页'),
       t('↑↓ 选层，Enter 选键'),t('↑↓ 选择，Enter 打开')][os.view];
   }
@@ -305,6 +334,8 @@ const screenPreview=(()=>{
     }));
     // A custom shortcut is an extra, initially selected entry on the device.
     os.actions=quick;
+    const saved=codes.indexOf(mapped(os.layer,os.key,true));
+    os.savedAction=saved<0?codes.length:saved;
     if(os.sub==='action'&&!codes.includes(mapped(os.layer,os.key,true))){
       os.actions=[...quick,os.layers[os.layer].values[os.key]];
     }
@@ -387,7 +418,7 @@ const screenPreview=(()=>{
       if(!art4)return;
       if(example===6)feed();
       os.tick=tick;os.paused=$('overflowDetails').open;
-      AdvOS.draw(ctx,os);
+      drawLocal();
     }
     small.drawImage(lcd,0,0);
     const details=$('overflowDetails');

@@ -25,7 +25,8 @@ import SwiftUI
         let ui = URL(fileURLWithPath: CommandLine.arguments[1])
         guard let art = TrayArt(ui: ui) else { throw Issue.resources }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        let tray = TrayPopover(art: art) { _, _ in }
+        var actions = [TrayAction]()
+        let tray = TrayPopover(art: art) { action, _ in actions.append(action) }
         defer {
             tray.close()
             NSStatusBar.system.removeStatusItem(item)
@@ -95,6 +96,22 @@ import SwiftUI
         tray.refresh(ready)
         wait(0.12)
         guard panel() === view, view.rootView.state == ready, popup.frame == position else { throw Issue.refresh }
+        let foreground = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        for mode in [0, 1] {
+            var data = Data([1, UInt8(1 - mode), 12, 0, 7, 0, 0, 0, 0, 0, 0, 210, 25, 5, 0, 210])
+            data.append(Data(repeating: 255, count: 448))
+            let state = TrayState(["phase":"online", "binding":"local", "verified":true, "generation":1,
+                "voice":["audio":"ready","stage":"ready"], "modeControl":true,
+                "desk":["config":data.base64EncodedString(),"sync":"ready","recording":0,"revision":7]],
+                english:false, blocked:false)
+            tray.refresh(state)
+            guard view.rootView.state.canEdit else {throw Issue.refresh}
+            view.rootView.action(.profile(mode))
+            wait(0.08)
+            guard actions.last == .profile(mode), panel() === view, popup.frame == position,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == foreground else { throw Issue.refresh }
+        }
+        print("PASS both native voice actions keep the same popover and foreground application")
         for (card, label) in [("sending","Writing to SD"),("saved","SD copy verified"),("full","Mac · SD stopped"),("cable","On Mac")] {
             tray.refresh(history(card))
             wait(0.08)

@@ -441,7 +441,9 @@ const charge=()=>!connected()?null:mine()?snapshot.battery:scenario==='future'?6
 const batteryText=()=>charge()===null?'—':charge()+'%'
 const energyIcon=()=>'<i class="battery" aria-hidden="true" style="--charge:'+(charge()??0)+'%"></i>'
 const scenarioLabel=()=>connected()&&matched?'USB + BLE':connected()?'BLE':tr('未连接')
+let standby=null
 function resetConnection(){
+ standby=null
  installed=false;recoveryImage='';firstImage=false;altered=false;port=''
  audioStage=scenario==='noaudio'?'missing':'ready'
  bluetooth=hasDot()&&scenario!=='offline';matched=hasDot();bridge=audioReady()
@@ -484,7 +486,7 @@ const initialPet=/^(?:[0-9]|1[0-2])$/.test(query.get('pet'))?Number(query.get('p
 const blank=()=>({layers:[{name:'基础层',map:{}},{name:'Fn 层',map:{}}],profile:'type',type:{source:0,hot:'Ctrl+Opt+V'},hold:{source:0,hot:'仅音频'},theme:0,pet:initialPet,poses:{},start:'A',login:false,close:'B'})
 let data=blank(),saved=structuredClone(data)
 const ready=()=>audioReady()&&bridge&&connected()&&matched
-const connected=()=>hasDot()&&!recoveryImage&&bluetooth&&!writing
+const connected=()=>!standby&&hasDot()&&!recoveryImage&&bluetooth&&!writing
 const dirty=()=>JSON.stringify(saved)!==JSON.stringify(data)
 const current=()=>data[data.profile]
 const isType=()=>data.profile==='type'
@@ -527,12 +529,12 @@ function renderNav(){
  <nav aria-label="${tr('设备功能')}">${['home','map','voice','records','agents','screen','flash'].map(navItem).join('')}</nav>
  <div class="bottom"><nav aria-label="${tr('设备管理')}">${['connect','prefs'].map(navItem).join('')}</nav>
  <div class="deviceStatus"><div class="ident">${status(connected())} ${deviceName()}</div>
- <div class="between"><span>${writing?tr('模拟写入中'):!hasDot()?tr('等待接入'):connected()?scenarioLabel():tr('蓝牙未连接')}</span>${connected()?'<span class="cluster">'+batteryText()+energyIcon()+'</span>':''}</div></div></div>`
+ <div class="between"><span>${writing?tr('模拟写入中'):!hasDot()?tr('等待接入'):standby?standbyName():connected()?scenarioLabel():tr('蓝牙未连接')}</span>${connected()?'<span class="cluster">'+batteryText()+energyIcon()+'</span>':''}</div></div></div>`
  const edit=['map','voice','screen','prefs'].includes(page)
  $('header').innerHTML=`<div class="flex">${btn('menu',icon('panel'),'iconBtn',tr('显示侧边栏'),'id="menuBtn"')}<h1>${screenTitle}</h1></div>
  <div class="flex trail">${edit? (dirty()?'<span class="notice">'+tr('有未应用的更改')+'</span>':'')+ib('undo','undo',tr('撤销上一步'),!historyStack.length)+btn('apply',icon('ok')+tr('应用更改'),'btn primary',tr('应用到模拟设备'),!dirty()||writing?'disabled':''):aux}</div>`
  if(page==='screen'&&mirror!=='live'){
-  $('header').querySelector('.trail').innerHTML='<span class="caption">'+(dirty()?tr('有未应用的更改'):tr('已同步')+' · r'+appDemo.revision)+'</span>'+
+  $('header').querySelector('.trail').innerHTML='<span class="caption">'+(standby?standbyName():dirty()?tr('有未应用的更改'):tr('已同步')+' · r'+appDemo.revision)+'</span>'+
    btn('undo',tr('撤销'),'plain',tr('撤销上一步'),historyStack.length?'':'disabled')+
    btn('restorePet',tr('恢复默认'),'plain')+btn('apply',tr('保存到 ADV'),'btn primary',tr('仅保存到本次演示'),dirty()&&connected()?'':'disabled')
  }
@@ -549,7 +551,8 @@ const decode=s=>{
  return bytes
 }
 const decoder=new TextDecoder()
-const micState=()=>!hasDot()?tr('等待接入'):!connected()?tr('蓝牙未连接'):!audioReady()?(audioStage==='missing'?tr('缺少驱动'):tr('待设置麦克风')):!matched?tr('语音未匹配'):!bridge?tr('语音桥离线'):tr('语音就绪')
+const standbyName=()=>standby?.phase==='sleep'?tr('深度睡眠'):tr('重新连接中')
+const micState=()=>standby?standbyName():!hasDot()?tr('等待接入'):!connected()?tr('蓝牙未连接'):!audioReady()?(audioStage==='missing'?tr('缺少驱动'):tr('待设置麦克风')):!matched?tr('语音未匹配'):!bridge?tr('语音桥离线'):tr('语音就绪')
 /* HISTORY_SCRIPT */
 /* AGENT_SCRIPT */
 let tick=0
@@ -565,7 +568,7 @@ function drawScreen(){
  // Our bundled offline simulator uses the window's CSS viewport even on Retina.
  // Keep opaque-origin isolation for the loopback viewer and live hook data.
  if(location.protocol==='file:'&&!hub.live)frame.sandbox.add('allow-same-origin')
- const state={mode:mirror,theme:data.theme,os:osState(),device:deviceState(),usb:connected()&&matched&&data.route!==1,bluetooth:connected(),bridge:bridge&&audioReady()&&!writing,audioReady:audioReady(),matched,level:charge()??-1,type:data.type,hold:data.hold,active:isType()}
+ const state={mode:mirror,theme:data.theme,os:osState(),device:deviceState(),usb:connected()&&matched&&data.route!==1,bluetooth:connected(),bridge:!standby&&bridge&&audioReady()&&!writing,audioReady:audioReady(),matched,level:charge()??-1,type:data.type,hold:data.hold,active:isType()}
  screenSource??=decoder.decode(decode('EXISTING_PROTO_DATA'))
  frame.srcdoc=screenSource.replace('lang="zh-CN"','lang="'+uiLocale.language+'"').replace('DEMO_INITIAL',()=>JSON.stringify(state).replaceAll('<','\\u003c')).replaceAll('DOT-31A7D2',hasDot()?deviceName():'DOT-31A7D2').replaceAll('M-92AF6C',macTag())
  function align(){
@@ -605,17 +608,20 @@ window.addEventListener('message',e=>{
    data.profile=r.active?'type':'hold';renderNav()
  }
 })
+function canSwitchProfile(){
+ return connected()&&matched&&!appDemo.stopped&&!appDemo.blocked&&!dirty()&&!writing&&!hold
+}
 function trayPanel(){
  const paired=connected()&&matched,stopped=appDemo.stopped
  const config=saved[saved.profile]
  const trigger=['G0','Fn + Space','G0 / Fn + Space'][config.source]
  const label=stopped?tr('服务已停止'):micState()
- const hint=stopped?tr('在偏好设置中选择运行方式并启动'):!audioReady()?audioDetail():!paired?label:!bridge?tr('请先开启语音桥'):
+ const hint=paired&&dirty()?tr('有未应用的更改'):stopped?tr('在偏好设置中选择运行方式并启动'):!audioReady()?audioDetail():!paired?label:!bridge?tr('请先开启语音桥'):
   config.hot==='仅音频'?tr('仅音频，不发送激活键'):tr(saved.route===1?'激活键通过蓝牙发送':'激活键通过 USB 发送')
  const bridgeControl=audioReady()&&paired?toggle('bridge',tr('语音桥'),bridge):
   '<span class="cluster caption">'+status(false)+tr(!connected()?'未连接':!audioReady()?'未启动':'待匹配')+'</span>'
  const choices=modes.map(([key,name])=>btn('profile:'+key,tr(name),'','',
-  'aria-pressed="'+(paired&&saved.profile===key)+'"'+(paired?'':' disabled'))).join('')
+  'aria-pressed="'+(paired&&saved.profile===key)+'"'+(canSwitchProfile()?'':' disabled'))).join('')
  const keys=!paired?tr('未读取'):config.hot==='仅音频'?tr('仅音频'):kc(config.hot)
  const prompt=stopped?btn('nav:prefs',icon('settings')+tr('设置设备服务'),'btn traySetup'):
   '<div class="btn primary trayHint'+(ready()?'':' off')+'">'+icon('mic')+tr('按住 ')+(paired?trigger:tr('语音键'))+tr(' 说话')+'</div>'
@@ -681,6 +687,7 @@ function openDialog(title,body,footer){
 const cancel=()=>btn('cancel',tr('取消'))
 function apply(){
  if(!dirty()||writing)return
+ if(standby){say(tr('请先按 G0 唤醒 ADV'));return}
  if(!connected()&&['map','voice','screen'].includes(page)){say(tr('模拟设备离线，请先在「连接与匹配」中打开蓝牙。'));return}
  saved=structuredClone(data);historyStack=[];appDemo.bump()
  renderNav();say(tr('已应用到本次演示，刷新后恢复预设。'))
@@ -759,8 +766,11 @@ document.addEventListener('click',e=>{
     if(x==='bridge'&&audioReady())bridge=!bridge
     if(x==='bluetooth')bluetooth=!bluetooth
     render();break
-  case 'profile':appDemo.fromTray('profile',x);break
-  case 'shortcut':appDemo.fromTray('shortcut');break
+  case 'profile':
+    if(variant!=='B'||!canSwitchProfile()||!modes.some(([id])=>id===x)||x===saved.profile)return
+    appDemo.source('config',{commit:true,data:{...saved,profile:x}})
+    floating();break
+  case 'shortcut':appDemo.openShortcut();break
   case 'previewState':
     if(x==='wait'&&!hub.live)previewPrompt()
     if(!hub.live)sendScreen({kind:'previewState',state:x})

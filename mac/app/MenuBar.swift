@@ -142,7 +142,7 @@ struct VoiceTray: View {
                 }
                 .disabled(!state.canEdit)
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                .help(t("在语音输入中预选模式，确认保存后生效", "Review and save this mode in Voice input"))
+                .help(state.modeHint ?? t("直接切换并保存到 ADV", "Switch and save directly to ADV"))
             }
         }
         .padding(3).background(art.rail, in: RoundedRectangle(cornerRadius: 9))
@@ -190,7 +190,13 @@ struct VoiceTray: View {
                 Spacer(minLength: 0)
             }.frame(height: 18).padding(.top, 13)
             row(t("语音桥", "Voice bridge"), height: 55) { bridgeControl }
-            row(t("语音模式", "Voice mode"), height: 59) { modes }
+            row(t("语音模式", "Voice mode"), height: 59) {
+                if state.modeSaving {
+                    ProgressView().controlSize(.small)
+                        .accessibilityLabel(t("正在保存", "Saving"))
+                }
+                modes
+            }
             Button { action(.shortcut) } label: {
                 row(t("激活键", "Shortcut"), height: 54) {
                     HStack(spacing: 6.5) { keycaps }
@@ -232,8 +238,9 @@ struct VoiceTray: View {
                             in: RoundedRectangle(cornerRadius: 10))
                 .padding(.top, 16)
             }
-            Text(state.hint).font(.system(size: 12, weight: .regular)).foregroundStyle(art.muted)
-                .frame(height: 18).padding(.top, 8).help(state.hint)
+            let hint = state.active || state.updating || state.profile == nil ? state.hint : state.modeHint ?? state.hint
+            Text(hint).font(.system(size: 12, weight: .regular)).foregroundStyle(art.muted)
+                .frame(height: 18).padding(.top, 8).help(hint)
             Button { action(.home) } label: {
                 HStack(spacing: 7) {
                     RoundedRectangle(cornerRadius: 1.5).stroke(lineWidth: 1.35)
@@ -316,11 +323,10 @@ final class TrayPopover: NSObject, NSPopoverDelegate {
 
     private func panel(_ state: TrayState) -> VoiceTray {
         VoiceTray(state: state, art: art) { [weak self] action in
-            if case .bridge = action {
-                self?.perform(action, state)
-                return
+            switch action {
+            case .bridge, .profile: break
+            default: self?.close()
             }
-            self?.close()
             self?.perform(action, state)
         }
     }

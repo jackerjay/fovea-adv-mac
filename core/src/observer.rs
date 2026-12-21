@@ -154,7 +154,16 @@ pub fn snapshot(src: &Value) -> Option<Value> {
             .flatten()
             .filter(|e| crate::agent::Event::from_message(e).is_some() && e["at"].is_number())
             .take(12)
-            .map(|e| select(e, "source state at tool"))
+            .map(|e| {
+                let mut row = select(e, "source state at tool");
+                if let Some(key) = e["task"]
+                    .as_u64()
+                    .filter(|k| (1..=u32::MAX as u64).contains(k))
+                {
+                    row["task"] = key.into();
+                }
+                row
+            })
             .collect::<Vec<_>>());
     }
     if phase != "online" {
@@ -241,7 +250,13 @@ pub fn snapshot(src: &Value) -> Option<Value> {
             desk["routes"] = d["routes"].clone();
         }
     }
-    for field in ["drive", "wifiUpdate", "privateScreen", "wifiBusy"] {
+    for field in [
+        "drive",
+        "wifiUpdate",
+        "privateScreen",
+        "wifiBusy",
+        "agentTasks",
+    ] {
         if d[field] == true {
             desk[field] = true.into();
         }

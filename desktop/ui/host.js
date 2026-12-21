@@ -5,6 +5,8 @@ window.foveaHost = (() => {
   const invoke = window.__TAURI__.core.invoke;
   let since = 0, desired = null, checking = false, auditing = false;
   let pending = null, failure = null, channelModel = '';
+  // Only the busy bit is shared with the tray. Never send an editor draft.
+  const editing=()=>!!pending || changed4() || !!$('mapDialog')?.open;
   let bridgeJob=null, bridgeError=false, audioBusy=false, inspected=null;
   let codexJob=null, codexError=false, excerpts=null;
   const codexStatus=()=>{
@@ -538,7 +540,7 @@ window.foveaHost = (() => {
       if (!desired) return;
       desired=null;
       // Hidden WebViews can throttle the next poll. Release the observer now.
-      return invoke('observe',{since,screen:null}).catch(()=>{since=0});
+      return invoke('observe',{since,screen:null,editing:editing()}).catch(()=>{since=0});
     }
     const match=/^screen:(\d+):(\d+)$/.exec(msg);
     if (match) desired = [Number(match[1]),Number(match[2])];
@@ -569,7 +571,7 @@ window.foveaHost = (() => {
       report.keys=$('board').children.length;
       report.agentView=$('agentLog').querySelectorAll('.event4').length===(state.agents?.feed?.length||0);
       const before=draft4[1];
-      openFromTray('profile',1-before,state.generation,state.desk.revision);
+      goPage('voice');change4(()=>draft4[1]=1-before);
       report.draft=page==='voice' && draft4[1]!==before && state.desk.config===base4;
       prefs('en','menu');goPage('home');protect();
       report.english=document.documentElement.lang==='en' && $('heading').textContent!=='设备概览';
@@ -579,7 +581,7 @@ window.foveaHost = (() => {
   async function poll() {
     try {
       const screen = page==='screen'&&!document.hidden&&!updateBusy() ? desired : null;
-      const result=await invoke('observe',{since:pending?.accepted?0:since,screen});
+      const result=await invoke('observe',{since:pending?.accepted?0:since,screen,editing:editing()});
       checking=result.audit;
       observeService(checking?null:result.service||null);
       watchRecovery(checking?null:result.recovery||null);

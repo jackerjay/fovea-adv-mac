@@ -42,6 +42,31 @@ pub struct Request {
     draft: String,
 }
 impl Request {
+    /// A native menu click can select one stored profile. It cannot supply a
+    /// replacement shortcut, keyboard map or any bytes from the window draft.
+    pub fn voice_mode(
+        state: &Value,
+        generation: u64,
+        revision: u32,
+        mode: u8,
+    ) -> Result<Self, Outcome> {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        if state["stale"] == true {
+            return Err(Outcome::Unavailable);
+        }
+        let desk = &state["desk"];
+        let base = desk["config"].as_str().ok_or(Outcome::Unavailable)?;
+        let prior = Config::decode(base).ok_or(Outcome::Invalid)?;
+        if prior.revision() != revision || desk["mode"] != prior.mode() {
+            return Err(Outcome::Conflict);
+        }
+        let mut bytes = *prior.bytes();
+        bytes[1] = mode;
+        let request = Self::save(generation, base, &STANDARD.encode(bytes))?;
+        request.check(state)?;
+        Ok(request)
+    }
+
     pub fn reload(generation: u64) -> Self {
         Self {
             generation,
@@ -353,6 +378,52 @@ mod tests {
     use crate::config::sample;
     use base64::{engine::general_purpose::STANDARD, Engine};
     use serde_json::json;
+
+    #[test]
+    fn tray_mode_preserves_both_shortcuts_and_every_other_byte() {
+        let mut raw = sample();
+        raw[8..11].copy_from_slice(&[110, 0, 2]);
+        raw[16..18].copy_from_slice(&[42, 0]);
+        for target in [0, 1] {
+            let mut state = json!({"phase":"online","binding":"local","verified":true,
+                "generation":42,"voice":{"stage":"ready"},"voiceReady":true,
+                "desk":{"configProtocol":PROTOCOL,"revision":26,"config":STANDARD.encode(raw),
+                        "mode":raw[1],"sync":"ready","recording":0}});
+            let make = |s: &Value| Request::voice_mode(s, 42, 26, target);
+            let req = make(&state).unwrap();
+            let parsed = Request::parse(req.line().trim()).unwrap();
+            parsed.check(&state).unwrap();
+            assert!(Request::voice_mode(&state, 42, 26, raw[1]).is_err());
+            assert!(Request::voice_mode(&state, 42, 26, 2).is_err());
+            assert!(Request::voice_mode(&state, 41, 26, target).is_err());
+            assert!(Request::voice_mode(&state, 42, 25, target).is_err());
+            for (key, value) in [
+                ("recording", json!(1)),
+                ("privateScreen", json!(true)),
+                ("wifiBusy", json!(true)),
+                ("sync", json!("saving")),
+                ("mode", json!(target)),
+            ] {
+                let mut busy = state.clone();
+                busy["desk"][key] = value;
+                assert!(make(&busy).is_err(), "{key}");
+            }
+            for (key, value) in [
+                ("verified", json!(false)),
+                ("stale", json!(true)),
+                ("voice", json!({"stage":"draining"})),
+                ("update", json!({"stage":"write"})),
+            ] {
+                let mut busy = state.clone();
+                busy[key] = value;
+                assert!(make(&busy).is_err(), "{key}");
+            }
+            raw[1] = target;
+            assert_eq!(parsed.draft().unwrap().bytes(), &raw);
+            state["desk"]["config"] = STANDARD.encode(raw).into();
+            assert_eq!(parsed.check(&state), Err(Outcome::Conflict));
+        }
+    }
 
     #[test]
     fn draft_must_own_the_exact_device_base_and_revision() {

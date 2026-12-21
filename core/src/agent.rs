@@ -1,5 +1,6 @@
 //! Codex status only. Neither hook payloads nor user text are part of an Event.
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 
 pub const PROTOCOL: &str = "A1";
@@ -19,7 +20,32 @@ const TOOLS: [&str; 8] = [
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Event {
     state: u8,
+    task: u32,
     tool: &'static str,
+}
+
+// One active Codex session is one task. Never transmit the session string,
+// a prompt or a path. Unkeyed legacy events cannot be counted.
+fn task_key(item: &Value) -> u32 {
+    for field in ["session_id", "thread_id", "turn_id"] {
+        if let Some(id) = item[field]
+            .as_str()
+            .filter(|s| !s.trim().is_empty() && s.len() <= 256)
+        {
+            let digest = Sha256::new()
+                .chain_update(b"fovea/agent/v1/")
+                .chain_update(id)
+                .finalize();
+            return u32::from_le_bytes(digest[..4].try_into().unwrap()).max(1);
+        }
+    }
+    0
+}
+fn message_task(value: &Value) -> Option<u32> {
+    match value.get("task") {
+        None => Some(0),
+        Some(id) => u32::try_from(id.as_u64()?).ok().filter(|n| *n != 0),
+    }
 }
 
 fn category(name: &str) -> &'static str {
@@ -66,6 +92,7 @@ impl Event {
         };
         Some(Self {
             state,
+            task: task_key(&item),
             tool: category(item["tool_name"].as_str().unwrap_or("")),
         })
     }
@@ -81,11 +108,16 @@ impl Event {
         let tool = TOOLS.into_iter().find(|t| *t == name)?;
         Some(Self {
             state: state as u8,
+            task: message_task(value)?,
             tool,
         })
     }
     fn message(self) -> Value {
-        json!({"source":1,"state":self.state,"tool":self.tool})
+        let mut row = json!({"source":1,"state":self.state,"tool":self.tool});
+        if self.task != 0 {
+            row["task"] = self.task.into();
+        }
+        row
     }
     pub fn line(self) -> String {
         format!("event:{}\n", self.message())
@@ -97,7 +129,7 @@ impl Event {
 // Text is allowed only on a separate opt-in path. A firmware message has
 // 83 bytes for the UTF-8 body. Do not split a code point at either boundary.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct Excerpt([u8; 83]);
+pub struct Excerpt([u8; 83], u32);
 impl std::fmt::Debug for Excerpt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Excerpt(redacted)")
@@ -156,7 +188,7 @@ impl Excerpt {
         }
         let mut data = [0u8; 83];
         data[..content.len()].copy_from_slice(content.as_bytes());
-        Some(Self(data))
+        Some(Self(data, 0))
     }
     pub fn text(&self) -> &str {
         std::str::from_utf8(&self.0).unwrap().trim_end_matches('\0')
@@ -169,7 +201,24 @@ impl Excerpt {
         if data["hook_event_name"] != "Stop" {
             return None;
         }
-        Self::new(data["last_assistant_message"].as_str()?)
+        let mut item = Self::new(data["last_assistant_message"].as_str()?)?;
+        item.1 = task_key(&data);
+        Some(item)
+    }
+    pub fn message(&self) -> Value {
+        if self.1 == 0 {
+            json!(self.text())
+        } else {
+            json!({"task":self.1,"text":self.text()})
+        }
+    }
+    pub fn from_message(value: &Value) -> Option<Self> {
+        if let Some(s) = value.as_str() {
+            return Self::new(s);
+        }
+        let mut item = Self::new(value["text"].as_str()?)?;
+        item.1 = message_task(value)?;
+        Some(item)
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -179,6 +228,30 @@ pub enum Update {
     Final(Excerpt),
 }
 impl Update {
+    pub fn task(self) -> u32 {
+        match self {
+            Self::Clear => 0,
+            Self::Activity(e) => e.task,
+            Self::Final(e) => e.1,
+        }
+    }
+    pub fn supersedes(self, previous: Self) -> bool {
+        if self.task() == 0 {
+            return previous.task() == 0 && !matches!(previous, Self::Clear);
+        }
+        matches!((self,previous),(Self::Activity(a),Self::Activity(b)) if a==b && a.state==1)
+    }
+    // INFO bit 17 only. Preserve opcode 3 for older boards and clears.
+    pub fn packet(self, seconds: u32, limit: usize, keyed: bool) -> Vec<u8> {
+        let limit = limit.min(90);
+        if !keyed || self.task() == 0 {
+            return self.limited(seconds, limit);
+        }
+        let mut bytes = self.limited(seconds, limit.saturating_sub(4));
+        bytes[0] = 6;
+        bytes.splice(7..7, self.task().to_le_bytes());
+        bytes
+    }
     pub fn payload(self, seconds: u32) -> Vec<u8> {
         self.limited(seconds, 90)
     }
@@ -210,7 +283,14 @@ impl Feed {
     pub fn update(&mut self, event: Update, at: f64) {
         let (event, excerpt) = match event {
             Update::Activity(e) => (e, None),
-            Update::Final(item) => (Event { state: 4, tool: "" }, Some(item)),
+            Update::Final(item) => (
+                Event {
+                    state: 4,
+                    tool: "",
+                    task: item.1,
+                },
+                Some(item),
+            ),
             Update::Clear => {
                 self.0.clear();
                 return;
@@ -220,7 +300,20 @@ impl Feed {
             self.0.pop_front();
         }
         self.0.push_front((event, at, excerpt));
-        self.0.truncate(12)
+        if self.0.len() > 12 {
+            // Discard old history before the last known state of an active task.
+            let drop_at = self
+                .0
+                .iter()
+                .enumerate()
+                .rfind(|(index, (e, _, _))| {
+                    e.task == 0
+                        || !matches!(e.state, 1 | 2)
+                        || self.0.iter().take(*index).any(|(v, _, _)| v.task == e.task)
+                })
+                .map_or(12, |(i, _)| i);
+            self.0.remove(drop_at.max(1));
+        }
     }
     pub fn rows(&self) -> Value {
         self.0
@@ -275,6 +368,47 @@ mod tests {
         assert_eq!(feed.excerpts(), json!([]));
     }
     #[test]
+    fn task_roundtrip_and_legacy_fallback() {
+        let raw = |id: &str, tool: &str| {
+            json!({"session_id":id,"hook_event_name":"PreToolUse","tool_name":tool}).to_string()
+        };
+        let event =
+            |id: &str, tool: &str| Update::Activity(Event::hook(raw(id, tool).as_bytes()).unwrap());
+        let a = event("private-a", "read");
+        let b = event("private-b", "edit");
+        assert_ne!(a.task(), b.task());
+        assert_eq!(a.task(), event("private-a", "edit").task());
+        assert_eq!(a.packet(25, 90, false), a.payload(25));
+        assert_eq!(event("", "read").packet(25, 90, true)[0], 3);
+        let bytes = a.packet(25, 90, true);
+        assert_eq!(&bytes[..7], &[6, 25, 0, 0, 0, 1, 1]);
+        assert_eq!(&bytes[7..11], &a.task().to_le_bytes());
+        assert_eq!(&bytes[11..], b"Read");
+        let mut f = Feed::default();
+        f.update(b, 1.);
+        for i in 0..50 {
+            f.update(
+                event("private-a", if i % 2 == 0 { "read" } else { "edit" }),
+                i as f64,
+            );
+        }
+        assert_eq!(f.rows()[11]["task"], b.task());
+        assert!(!f.rows().to_string().contains("private"));
+        let e=Excerpt::from_hook(json!({"hook_event_name":"Stop","session_id":"private-a","last_assistant_message":"一二三四五六"}).to_string().as_bytes()).unwrap();
+        let stop = Update::Final(Excerpt::from_message(&e.message()).unwrap());
+        assert_eq!(stop.task(), a.task());
+        for limit in 11..=90 {
+            let wire = stop.packet(2, limit, true);
+            assert!(wire.len() <= limit && std::str::from_utf8(&wire[11..]).is_ok());
+        }
+        for bad in [json!(0), json!("secret"), json!(-1), json!(4294967296u64)] {
+            assert!(
+                Event::from_message(&json!({"source":1,"state":1,"task":bad,"tool":"Edit"}))
+                    .is_none()
+            );
+        }
+    }
+    #[test]
     fn status_and_category_only() {
         for (name, state) in HOOKS.iter().zip([1, 1, 2, 1, 3, 4]) {
             let j = json!({"hook_event_name":name,"tool_name":"functions.exec_command","last_assistant_message":"private","tool_input":{"args":"private"},"prompt":"private","session_id":"private"});
@@ -283,6 +417,7 @@ mod tests {
                 event,
                 Event {
                     state,
+                    task: task_key(&j),
                     tool: "Shell"
                 }
             );
@@ -342,6 +477,7 @@ mod tests {
             feed.update(
                 Update::Activity(Event {
                     state: 1,
+                    task: 0,
                     tool: "Read",
                 }),
                 t as f64,
@@ -352,7 +488,14 @@ mod tests {
             json!([{"at":99.0,"source":1,"state":1,"tool":"Read"}])
         );
         for t in 0..20 {
-            feed.update(Update::Activity(Event { state: 2, tool: "" }), t as f64)
+            feed.update(
+                Update::Activity(Event {
+                    state: 2,
+                    tool: "",
+                    task: 0,
+                }),
+                t as f64,
+            )
         }
         assert_eq!(feed.rows().as_array().unwrap().len(), 12);
         assert_eq!(feed.rows()[11]["at"], 8.0);

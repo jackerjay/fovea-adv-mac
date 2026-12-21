@@ -28,6 +28,8 @@ sh scripts/check_desktop.sh
 python3 scripts/build_desktop.py --verify-isolated --archive
 ```
 
+构建 57 是 GitHub Actions 的标准预览版。构建 56 起可在 Agent 监控按会话查看 Codex 任务。配合 0.4.14 固件可在机身查看任务分组与历史，旧设备沿用单条动态。详见[任务编号协议](outputs/ADV-Status-Protocol-v1.md)。
+
 构建 53 修复设备服务漏发校时指令的问题。已配对的 0.4.10 可直接接收当地时间。0.4.11 新增 UTC、时区偏移和时钟状态回读。运行 `cargo test --locked --offline -p fovea-adv-service -p fovea-adv-core clock` 可在后台验证，无需连接硬件。详见[机身时钟协议](outputs/ADV-Status-Protocol-v1.md#0411-机身时钟)。
 
 [构建 47 的预览检查](docs/desktop.md#构建-47-的预览检查)覆盖画面传输中切页和慢窗口停流。无需更新固件。
@@ -105,7 +107,7 @@ xcrun swiftc -parse-as-library -O mac/app/UpdatePackage.swift mac/app/FirmwareCh
 
 ## macOS 菜单栏
 
-菜单栏 B 版使用 NSStatusBarButton 和 SwiftUI。左键打开面板，右键保留快速操作。切换语音模式只打开待应用的草稿。关闭窗口时可只保留后台服务。菜单栏验证需要已登录图形桌面，脚本只创建临时按钮，不连接设备。服务停止时点「设置设备服务」可进入偏好设置。测试用程序触发系统按钮，检查弹层位置、切换语言与收起。系统返回零高度时，按点击所在屏幕的菜单栏定位，不挪动原按钮。实际图标可见性仍取决于 macOS 的菜单栏设置。
+菜单栏 B 版使用 NSStatusBarButton 和 SwiftUI。左键打开面板，右键保留快速操作。构建 55 起，直接在面板选择 Typeless 或普通长按，无需打开主窗口。ADV 回读确认后才更新选中项和激活键。两套激活键独立保留。录音、升级或主窗口有未保存更改时暂停切换。关闭窗口时可只保留后台服务。菜单栏验证需要已登录图形桌面，脚本只创建临时按钮，不连接设备。服务停止时点「设置设备服务」可进入偏好设置。测试用程序触发系统按钮，检查弹层位置、切换语言与收起。系统返回零高度时，按点击所在屏幕的菜单栏定位，不挪动原按钮。实际图标可见性仍取决于 macOS 的菜单栏设置。
 
     xcrun swiftc -swift-version 5 -parse-as-library mac/app/TrayState.swift mac/app/MenuBar.swift tests/SystemTrayTest.swift -o .build/tray-test
     .build/tray-test "/path/to/Fovea ADV.app/Contents/Resources/ui"
