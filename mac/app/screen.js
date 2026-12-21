@@ -144,7 +144,7 @@ const screenPreview=(()=>{
   window.addEventListener('blur',()=>talk(false));
   window.addEventListener('keyup',e=>{if(e.code==='F8'||e.target===$('previewG0'))talk(false)});
   window.addEventListener('keydown',e=>{
-    if(page!=='screen'||mirror===3||dialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||
+    if(page!=='screen'||mirror===3||document.querySelector('dialog[open]')||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||
        e.target.closest('input,textarea,select,[contenteditable],.dot-picker,summary'))return;
     if(e.code==='F8'||(e.target===$('previewG0')&&['Enter',' '].includes(e.key))){
       e.preventDefault();if(!e.repeat)talk(true);return;

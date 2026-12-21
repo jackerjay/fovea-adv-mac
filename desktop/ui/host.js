@@ -213,7 +213,7 @@ window.foveaHost = (() => {
   }
   let desktopRelease=null, failedCheck='';
   function renderUpdates(){
-    if(page!=='prefs')return;
+    if(page!=='prefs'&&!$('aboutDialog').open)return;
     const p=phrase, a=desktopRelease, c=channelState;
     const visible=!!a&&downloads();
     $('remoteUpdates').hidden=$('aboutUpdates').hidden=!visible;
@@ -222,6 +222,7 @@ window.foveaHost = (() => {
     set('updatesHeading',p('软件更新','Software updates'));
     set('aboutUpdates',p('查看软件更新','View software updates'));
     const busy=updateBusy()||fwInProgress();
+    $('aboutUpdates').disabled=busy;
     const checkingNow=p('正在检查…','Checking…'),cancel=p('取消','Cancel');
     const check=p('检查更新','Check for updates'),retry=p('重试','Retry');
     const current=p('已是最新版本','Up to date');
@@ -528,7 +529,7 @@ window.foveaHost = (() => {
     const save=/^desk:save:(\d+):([A-Za-z0-9+/]{619}=)$/.exec(msg);
     if (save && configSupported() && +save[1]===owner4 && base4===state.desk.config &&
         save[2]===toB64(draft4) && changed4()) return configure({generation:owner4,base:base4,draft:save[2]});
-    if (page==='prefs' && $('aboutDialog').open && ['project:mac','project:firmware','project:credits'].includes(msg)) {
+    if ($('aboutDialog').open && ['project:mac','project:firmware','project:credits'].includes(msg)) {
       invoke('control',{action:msg});return;
     }
     if (msg==='settings'||msg==='quit') {invoke('control',{action:msg});return}
@@ -611,7 +612,9 @@ window.foveaHost = (() => {
     document.addEventListener('mousedown',drag);
     $('appUpdate').onclick=$('fwUpdate').onclick=updateRequest;
     $('aboutUpdates').onclick=()=>{
+      if(!$('aboutDialog').open||updateBusy()||fwInProgress())return;
       $('aboutDialog').close();
+      if(page!=='prefs')goPage('prefs');
       $('remoteUpdates').scrollIntoView({block:'nearest'});
       $('appUpdate').focus({preventScroll:true});
     };

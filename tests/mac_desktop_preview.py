@@ -85,6 +85,12 @@ def check(page):
     page.wait_for_function("!state.desk.privateScreen && calls.at(-1)[1].screen?.[0]===88",timeout=3000)
     page.click('[data-mirror="0"]')
     page.click('[data-screen="3"]')
+    page.evaluate("openFromTray('about')")
+    before = page.get_attribute('#previewLCD','aria-label')
+    page.keyboard.press('ArrowDown')
+    page.keyboard.press('Escape')
+    assert page.evaluate("page==='screen' && !$('aboutDialog').open")
+    assert page.get_attribute('#previewLCD','aria-label') == before
     page.click('[data-dir="ArrowUp"]')
     page.wait_for_function("$('previewLCD').getAttribute('aria-label').includes('固件更新')",timeout=2000)
     page.screenshot(path=out/'Wireless-menu-sample.png')
@@ -653,16 +659,28 @@ def check_remote_updates(page):
         revision:1,snapshot:{phase:'stopped'},
         channel:{stage:'idle',track:'tested',configured:true,github:true},
         desktopChannel:{stage:'idle'}};
-        window.actions=[];
+        window.actions=[];window.projects=[];
         window.__TAURI__={core:{invoke:async (cmd,args)=>{
           if(cmd==='channel')actions.push(args.action);
+          if(cmd==='control')projects.push(args.action);
           if(cmd==='observe')return structuredClone(mock);
         }}};""")
     page.goto((STAGE / "ui/index.html").as_uri())
-    page.click('button.item[data-page=prefs]')
+    page.wait_for_function("state.phase==='stopped' && window.foveaHost.downloads()")
+    page.evaluate("""()=>{openFromTray('about');openFromTray('about');window.firstAbout=$('aboutDialog')}""")
+    assert page.evaluate("page==='home' && firstAbout.open && document.querySelectorAll('dialog[open]').length===1")
+    assert page.inner_text('#aboutFirmware')=='未连接'
+    page.click('#aboutDialog [data-project=mac]')
+    assert page.evaluate("projects")==['project:mac']
+    page.keyboard.press('Escape')
+    assert page.evaluate("!firstAbout.open && page==='home'")
+    page.evaluate("openFromTray('about')")
+    page.click('#aboutUpdates')
     page.wait_for_function("!$('remoteUpdates').hidden")
+    assert page.evaluate("page==='prefs' && !firstAbout.open && document.activeElement===$('appUpdate')")
     assert page.evaluate("actions") == []
     page.click('#aboutOpen')
+    assert page.evaluate("firstAbout===$('aboutDialog') && firstAbout.open")
     page.click('#aboutUpdates')
     page.click('#appUpdate')
     page.click('#fwUpdate')
@@ -682,6 +700,10 @@ def check_remote_updates(page):
     page.evaluate("mock.desktopChannel.stage='network'")
     page.click('[data-lang=en]')
     page.wait_for_function("$('appUpdate').textContent==='Retry'")
+    page.evaluate("openFromTray('about')")
+    assert page.inner_text('#aboutUpdates')=='View software updates'
+    assert page.inner_text('#aboutFirmware')=='Not connected'
+    page.click('#aboutClose')
     page.click('button.item[data-page=firmware]')
     page.wait_for_function("$('normalStatus').textContent.includes('2026121803')")
     assert page.locator('#normalChoose').is_disabled() and page.locator('#onlineAction').is_enabled()
@@ -691,6 +713,10 @@ def check_remote_updates(page):
     start=page.evaluate("actions.length")
     page.click('#fwUpdate')
     page.wait_for_function("page==='firmware' && $('onlineAction').dataset.action==='download'")
+    page.evaluate("openFromTray('about')")
+    assert page.inner_text('#aboutFirmware')=='v0.4.3 · 2026121606'
+    page.click('#aboutClose')
+    assert page.evaluate("page==='firmware' && $('onlineAction').dataset.action==='download'")
     assert page.evaluate("actions.length")==start
     assert not errors,errors
     print('PASS independent Mac and firmware checks, no service, download, cancellation, errors and USB review boundary')

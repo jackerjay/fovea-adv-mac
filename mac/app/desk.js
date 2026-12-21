@@ -130,6 +130,7 @@ function drawMic(){
 // The native menu only selects a mode in the existing undoable draft. The
 // normal Save to ADV confirmation remains the sole way to write that draft.
 function openFromTray(target,mode,generation,revision){
+  if(target==='about'){showAbout();return}
   if(document.querySelector('dialog[open]')||fwInProgress()||updateBusy())return;
   if(['home','records','prefs','voice'].includes(target)){goPage(target);return}
   if(!['shortcut','profile'].includes(target))return;

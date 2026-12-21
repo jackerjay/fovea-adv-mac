@@ -1,3 +1,4 @@
+use crate::app_menu;
 use crate::observer::Observer;
 use crate::recovery;
 use serde_json::Value;
@@ -101,6 +102,8 @@ struct Desktop {
 // Swift copies the JSON during the call, and retains only a static function.
 extern "C" {
     fn fovea_mac_setup(callback: extern "C" fn(i32, i32, i64, i64), visible: i32) -> i32;
+    fn fovea_window_attach(window: *mut std::ffi::c_void, width: f64, height: f64);
+    fn fovea_menu_language(english: i32);
     fn fovea_mac_update(bytes: *const u8, length: usize, english: i32) -> i32;
     fn fovea_mac_visible(visible: i32);
     fn fovea_mac_bluetooth();
@@ -134,11 +137,20 @@ extern "C" fn navigate(page: i32, mode: i32, generation: i64, revision: i64) {
     else {
         return;
     };
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-        // Names come only from the closed list above. No device strings in eval.
+    open_main(app, name, mode, generation, revision);
+}
+
+fn reveal_main(app: &AppHandle) -> Option<WebviewWindow> {
+    let window = app.get_webview_window("main")?;
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+    Some(window)
+}
+
+fn open_main(app: &AppHandle, name: &'static str, mode: i32, generation: i64, revision: i64) {
+    if let Some(window) = reveal_main(app) {
+        // Only fixed tray and application menu destinations. No device strings in eval.
         let _ = window.eval(format!(
             "openFromTray('{name}',{mode},{generation},{revision})"
         ));
@@ -410,11 +422,17 @@ fn preferences(app: AppHandle, desktop: State<'_, Desktop>, english: bool, backg
     if desktop.audit {
         return;
     }
-    desktop.english.store(english, Ordering::Relaxed);
     desktop.background.store(background, Ordering::Relaxed);
-    let state = desktop.observer.current();
+    let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        native_update(&state, english);
+        let desktop = handle.state::<Desktop>();
+        if desktop.english.swap(english, Ordering::Relaxed) != english {
+            match app_menu::build(&handle, english).and_then(|m| handle.set_menu(m)) {
+                Ok(_) => unsafe { fovea_menu_language(english.into()) },
+                Err(err) => eprintln!("Failed to switch application menu language: {err}"),
+            }
+        }
+        native_update(&desktop.observer.current(), english);
     });
 }
 
@@ -886,6 +904,19 @@ pub fn run() {
     };
     let app = tauri::Builder::default()
         .manage(desktop)
+        .menu(|app| app_menu::build(app, false))
+        .on_menu_event(move |app, event| {
+            if !checking {
+                match event.id().as_ref() {
+                    app_menu::ABOUT => open_main(app, "about", -1, -1, -1),
+                    app_menu::SETTINGS => open_main(app, "prefs", -1, -1, -1),
+                    app_menu::SHOW_MAIN => {
+                        reveal_main(app);
+                    }
+                    _ => {}
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             observe,
             configure,
@@ -928,6 +959,9 @@ pub fn run() {
                 })
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()?;
+            // SAFETY: setup runs on the main thread. AppKit borrows this
+            // Tauri-owned NSWindow and keeps only a weak reference to it.
+            unsafe { fovea_window_attach(window.ns_window()?, config.width, config.height) };
             let handle = app.handle().clone();
             let home = app.path().home_dir()?;
             let state = app.state::<Desktop>();
@@ -1003,10 +1037,7 @@ pub fn run() {
         {
             if !checking {
                 unsafe { fovea_mac_visible(1) };
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                reveal_main(app);
             }
         }
     });

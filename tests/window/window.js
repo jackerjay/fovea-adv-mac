@@ -48,6 +48,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     await waitFor(() => (window.testLive || state.firmware==='0.4.77') &&
       !!live4?.screen && (window.testDisplay || !document.hidden));
     await report('start');
+    if (!window.testLive) {
+      const about = $('aboutDialog');
+      for (const english of [true,false]) {
+        stage = english ? 'menu-en' : 'menu-zh';
+        goPage('prefs');
+        document.querySelector(english?'[data-lang=en]':'[data-lang=zh-CN]').click();
+        goPage('home');
+        await report(stage);
+        await waitFor(() => about.open);
+        if (page!=='home' || !$('aboutFirmware').textContent.includes('0.4.77')) throw new Error(stage);
+        $('aboutClose').click();
+        goPage('prefs');
+        $('aboutOpen').click();
+        if (!about.open || document.querySelectorAll('dialog[open]').length!==1) throw new Error(stage);
+        $('aboutClose').click();
+      }
+    }
     stage='first frame';
     goPage('screen');
     await waitFor(frameVisible(1));

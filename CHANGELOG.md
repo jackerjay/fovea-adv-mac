@@ -6,6 +6,12 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
+### Build 52 · Mac menus and window sizing
+
+- Open **About Fovea ADV** from the application menu or Settings. Both open the same panel over the current page. **⌘,** opens Settings.
+- The application menus switch between Simplified Chinese and English with the app.
+- The window fits the available display area up to 1140 × 816 points. Drag the title bar to move it. The edges and corners no longer resize it.
+
 ### [Build 51](https://github.com/jackerjay/fovea-adv-mac/releases/tag/v0.5.0-preview.51) · Software updates and a Mac disk image
 
 - Check for Mac previews and signed device firmware independently under **Settings → Software updates**. Both checks work with the device service stopped.

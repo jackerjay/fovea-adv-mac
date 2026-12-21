@@ -209,7 +209,9 @@ def instrument(stage, package, simulate, live=False):
     replace_once(stage / 'desktop/src/observer.rs', 'socket.write_all(b"screen:off\\n")?;',
                  'socket.write_all(b"screen:off\\n")?; '
                  'crate::macos::STREAM_STOPS.fetch_add(1, std::sync::atomic::Ordering::SeqCst); println!("Stream OFF");')
-    replace_once(src, 'window.show()?;', 'window.show()?;\n                check_timeout(&window);')
+    # The visible WebKit check needs an unoccluded accessory window at startup.
+    focus = '' if simulate or live else '\n                window.set_focus()?;'
+    replace_once(src, 'window.show()?;', 'window.show()?;' + focus + '\n                check_timeout(&window);')
     with src.open('a') as file:
         file.write('\n' + (probe / 'window.rs').read_text())
     with (stage / 'platform/macos/TrayExtension.swift').open('a') as file:

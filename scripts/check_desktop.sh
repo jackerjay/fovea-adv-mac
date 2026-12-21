@@ -11,6 +11,9 @@ if [ "$(uname -s)" = Darwin ]; then
     xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" platform/macos/DesktopChannel.swift \
         tests/DesktopChannelTest.swift -o .build/host-desktop-channel
     .build/host-desktop-channel
+    xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" platform/macos/MainWindow.swift \
+        tests/MainWindowTest.swift -o .build/host-main-window
+    .build/host-main-window
     clang -fobjc-arc -Wall -Werror -framework Foundation -framework CoreAudio -framework AudioToolbox \
         tests/VoiceOutputTest.m -o .build/host-output
     .build/host-output

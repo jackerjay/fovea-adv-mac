@@ -166,13 +166,8 @@ function render(){
   document.querySelectorAll('[data-page].item').forEach(b=>b.setAttribute('aria-current',b.dataset.page===page?'page':'false'));
   txt('heading',t(title[page]));
   $('aboutOpen').hidden=page!=='prefs';
-  if(page==='prefs'){
-    window.foveaHost?.renderUpdates?.();
-    $('aboutClose').setAttribute('aria-label',phrase('关闭','Close'));
-    const firmware=online&&s.verified&&s.firmware;
-    txt('aboutFirmware',firmware?'v'+firmware+(s.firmwareBuild?' · '+s.firmwareBuild:''):
-      online?phrase('等待验证','Awaiting verification'):phrase('未连接','Not connected'));
-  }
+  if(page==='prefs'||$('aboutDialog').open)window.foveaHost?.renderUpdates?.();
+  if($('aboutDialog').open)renderAbout();
   $('controls').hidden=['prefs','firmware','screen','keys','records'].includes(page);
   $('keyActions').hidden=page!=='keys';
   $('screenActions').hidden=page!=='screen';
@@ -260,7 +255,19 @@ function receive(data){
   state=data;
   render();
 }
-$('aboutOpen').onclick=()=>$('aboutDialog').showModal();
+function renderAbout(){
+  const online=state.phase==='online', firmware=online&&state.verified&&state.firmware;
+  $('aboutClose').setAttribute('aria-label',phrase('关闭','Close'));
+  txt('aboutFirmware',firmware?'v'+firmware+(state.firmwareBuild?' · '+state.firmwareBuild:''):
+    online?phrase('等待验证','Awaiting verification'):phrase('未连接','Not connected'));
+}
+function showAbout(){
+  if(document.querySelector('dialog[open]'))return;
+  renderAbout();
+  $('aboutDialog').showModal();
+  window.foveaHost?.renderUpdates?.();
+}
+$('aboutOpen').onclick=showAbout;
 $('aboutClose').onclick=()=>$('aboutDialog').close();
 $('aboutDialog').addEventListener('click',event=>{
   const a=event.target.closest('a[data-project]');

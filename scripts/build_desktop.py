@@ -19,7 +19,7 @@ import desktop_recovery
 DESKTOP = ROOT / "desktop"
 STAGE = ROOT / ".build/desktop"
 CONFIG = json.loads((DESKTOP / "tauri.conf.json").read_text())
-BUILD = "51"
+BUILD = "52"
 
 
 def prepare():
@@ -94,6 +94,7 @@ def package(debug, *, without_recovery=False):
         shutil.copyfile(DESKTOP / "icons/FoveaADV.icns", res / "FoveaADV.icns")
         shutil.copyfile(ROOT / "core/src/release.der", res / "release.der")
         info = dict(CFBundleIdentifier=CONFIG["identifier"], CFBundleName=appname,
+                    CFBundleDevelopmentRegion="en", CFBundleLocalizations=["zh-Hans", "en"],
                     CFBundleDisplayName=appname, CFBundlePackageType="APPL", CFBundleExecutable=exe.name,
                     CFBundleShortVersionString=version, CFBundleVersion=BUILD, CFBundleIconFile="FoveaADV.icns",
                     NSHighResolutionCapable=True, LSMinimumSystemVersion="14.0", NSPrincipalClass="NSApplication",

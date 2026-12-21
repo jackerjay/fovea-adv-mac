@@ -7,7 +7,7 @@
     "withGlobalTauri": true,
     "windows": [{
       "label": "main", "create": false, "title": "Fovea ADV",
-      "width": 1128, "height": 700, "minWidth": 940, "minHeight": 640,
+      "width": 1140, "height": 816, "resizable": false, "maximizable": false,
       "titleBarStyle": "Overlay", "hiddenTitle": true, "visible": false, "center": true
     }],
     "security": {

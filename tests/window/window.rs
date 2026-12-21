@@ -4,6 +4,7 @@ pub(super) static STREAM_STOPS: std::sync::atomic::AtomicUsize =
 
 extern "C" {
     fn fovea_test_tray(home: i32, generation: i64, revision: i64);
+    fn fovea_test_menu(english: i32);
 }
 
 #[allow(dead_code)] // Only installed in the live observer build.
@@ -45,6 +46,12 @@ fn window_check(
         return Err("window did not become visible".into());
     }
     match step.as_str() {
+        "menu-en" | "menu-zh" if !live => {
+            let english = step == "menu-en";
+            window
+                .run_on_main_thread(move || unsafe { fovea_test_menu(english.into()) })
+                .map_err(|e| e.to_string())?;
+        }
         "start" => {
             if live {
                 let route = match snapshot["desk"]["shortcutRoute"].as_str() {
@@ -94,6 +101,9 @@ fn window_check(
                             }
                             println!("PASS native application hidden without minimizing");
                             window.app_handle().show().unwrap();
+                            // Bring the restored test window in front of the app
+                            // that became active on hide. WebKit pauses occluded pages.
+                            window.set_focus().unwrap();
                             return;
                         }
                     }

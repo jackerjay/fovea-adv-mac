@@ -7,6 +7,7 @@ fn main() {
             "../mac/app/TrayState.swift",
             "../mac/app/MenuBar.swift",
             "../platform/macos/TrayExtension.swift",
+            "../platform/macos/MainWindow.swift",
             "../platform/macos/Recovery.swift",
             "../platform/macos/Service.swift",
             "../platform/macos/Drive.swift",

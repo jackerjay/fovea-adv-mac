@@ -1,4 +1,6 @@
 #[cfg(target_os = "macos")]
+mod app_menu;
+#[cfg(target_os = "macos")]
 mod downloader;
 #[cfg(target_os = "macos")]
 mod drive;
