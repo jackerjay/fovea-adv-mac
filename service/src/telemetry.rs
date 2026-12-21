@@ -14,16 +14,32 @@ pub fn wall() -> f64 {
         .unwrap_or_default()
         .as_secs_f64()
 }
+
+// Read the local offset for this exact instant, including daylight saving.
+// A monotonic service tick is not a civil timestamp.
+pub fn local_clock() -> Option<(u32, i32)> {
+    let epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
+    let t = libc::time_t::try_from(epoch).ok()?;
+    let mut local = std::mem::MaybeUninit::<libc::tm>::uninit();
+    // SAFETY: localtime_r writes into our private buffer and returns null on failure.
+    if unsafe { libc::localtime_r(&t, local.as_mut_ptr()) }.is_null() {
+        return None;
+    }
+    let offset = unsafe { local.assume_init() }.tm_gmtoff;
+    Some((epoch.try_into().ok()?, offset.try_into().ok()?))
+}
 pub struct Telemetry {
     seq: [Option<u16>; 2],
     pub data: Value,
     ble_only: bool,
+    clock_valid: Option<bool>,
 }
 impl Telemetry {
     pub fn online(generation: u64, status: &Status) -> Self {
         Self {
             seq: [None, None],
             ble_only: false,
+            clock_valid: None,
             data: json!({"generation":generation,"phase":"online","name":status.name(),"tag":status.tag(),"verified":true,"binding":"local","statusAt":wall(),"voiceReady":status.ready(),"protocol":"DOT2","desk":{"sync":"reading","wired":false,"configProtocol":fovea_adv_core::edit::PROTOCOL}}),
         }
     }
@@ -56,6 +72,11 @@ impl Telemetry {
             let build = u32::from_le_bytes(raw[8..12].try_into().unwrap());
             if build > 0 {
                 self.data["firmwareBuild"] = build.into();
+                self.data["desk"]["clockLocal"] = (raw[13] & 0x10 != 0).into();
+                self.data["desk"]["clockUTC"] = (raw[14] & 1 != 0).into();
+                if raw[14] & 1 != 0 {
+                    self.data["desk"]["clockValid"] = self.clock_valid.into();
+                }
                 self.data["desk"]["drive"] = (raw[13] & 0x80 != 0).into();
                 self.data["desk"]["wifiUpdate"] = (raw[13] & 0x40 != 0).into();
                 self.data["desk"]["cardProtocol"] = if raw[13] & 0x20 != 0 {
@@ -133,6 +154,11 @@ impl Telemetry {
                 d[*name] = (*n).into()
             }
             d["screen"] = (r[11] & 1 != 0).into();
+            // An unset reserved bit on a legacy device says nothing about its clock.
+            self.clock_valid = Some(r[11] & 128 != 0);
+            if d["clockUTC"] == true {
+                d["clockValid"] = self.clock_valid.into();
+            }
             d["privateScreen"] = (r[11] & 32 != 0).into();
             d["wifiBusy"] = (r[11] & 64 != 0).into();
             d["english"] = (r[11] & 2 != 0).into();

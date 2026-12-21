@@ -22,6 +22,10 @@ struct Client {
     waiting: bool,
 }
 impl Relay {
+    pub fn busy(&self) -> bool {
+        self.client.is_some()
+    }
+
     pub fn new(socket: Socket) -> Self {
         Self {
             socket,

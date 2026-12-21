@@ -246,6 +246,12 @@ pub fn snapshot(src: &Value) -> Option<Value> {
             desk[field] = true.into();
         }
     }
+    if d["clockUTC"] == true {
+        desk["clockUTC"] = true.into();
+        if let Some(valid) = d["clockValid"].as_bool() {
+            desk["clockValid"] = valid.into();
+        }
+    }
     if d["cardProtocol"] == crate::card::PROTOCOL {
         desk["cardProtocol"] = crate::card::PROTOCOL.into();
         desk["cardUsb"] = (d["cardUsb"] == true && d["wired"] == true).into();
@@ -338,6 +344,19 @@ mod tests {
         assert_eq!(got, vec![json!({"v":"你好"}), json!({})]);
         assert!(lines.feed(&vec![b'x'; LIMIT + 1], |_| panic!()).is_err());
         assert!(Lines::default().feed(b"bad\n", |_| panic!()).is_err());
+    }
+    #[test]
+    fn clock_readback_requires_capability_and_a_boolean() {
+        let mut m = sample();
+        m["desk"]["clockValid"] = false.into();
+        assert!(snapshot(&m).unwrap()["desk"]["clockValid"].is_null());
+        m["desk"]["clockUTC"] = true.into();
+        for ready in [true, false] {
+            m["desk"]["clockValid"] = ready.into();
+            assert_eq!(snapshot(&m).unwrap()["desk"]["clockValid"], ready);
+        }
+        m["desk"]["clockValid"] = "unknown".into();
+        assert!(snapshot(&m).unwrap()["desk"]["clockValid"].is_null());
     }
     #[test]
     fn identity_privacy_config_and_stale_revisions() {

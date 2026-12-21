@@ -434,6 +434,86 @@ fn recv(port: &mut UnixStream, key: &[u8], kind: u8) -> Vec<u8> {
     assert_eq!(mac(key, &[&header[..], &body].concat())[..16], tag);
     body
 }
+const OLD_CLOCK_INFO: [u8; 16] = [1, 16, 1, 4, 0, 4, 10, 0, 1, 0, 0, 0, 0x7d, 0xff, 0, 0];
+const UTC_CLOCK_INFO: [u8; 16] = [1, 16, 1, 4, 0, 4, 11, 0, 2, 0, 0, 0, 0x7d, 0xff, 1, 0];
+
+#[test]
+fn clock_waits_for_info_idle_and_one_minute_then_wraps_local_midnight() {
+    let (s, status, session) = handshake(false);
+    let mut d = Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
+    let (mut peer, key) = wired(&mut d, &session);
+    let never = || panic!("unexpected clock sample");
+    d.sync_time(5, never).unwrap();
+    d.state.info(&OLD_CLOCK_INFO);
+    assert!(d.snapshot()["desk"]["clockValid"].is_null());
+    for (name, value, reset) in [
+        ("recording", json!(1), json!(0)),
+        ("recording", json!(2), json!(0)),
+        ("wifiBusy", json!(true), json!(false)),
+    ] {
+        d.state.data["desk"][name] = value;
+        d.sync_time(6, never).unwrap();
+        d.state.data["desk"][name] = reset;
+    }
+    d.sync_time(7, || Some((0, 0))).unwrap();
+    d.sync_time(8, || Some((1_704_067_200, 28_800))).unwrap();
+    assert_eq!(recv(&mut peer, &key, 4), [5, 128, 112, 0, 0]);
+    d.sync_time(60_007, never).unwrap();
+    d.sync_time(60_008, || Some((1_704_067_260, -12_600)))
+        .unwrap();
+    assert_eq!(
+        recv(&mut peer, &key, 4),
+        [&[5][..], &73_860u32.to_le_bytes()].concat()
+    );
+}
+
+#[test]
+fn utc_clock_switches_from_usb_to_ble_without_a_preview_or_an_edit() {
+    let (s, status, session) = handshake(false);
+    let mut d = Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
+    let (mut peer, key) = wired(&mut d, &session);
+    d.event(&[&[2, 8][..], &UTC_CLOCK_INFO].concat(), 5)
+        .unwrap();
+    for bad in [
+        (1_704_067_199, 0),
+        (4_102_444_800, 0),
+        (1_704_067_200, -43_260),
+        (1_704_067_200, 50_460),
+        (1_704_067_200, 1),
+    ] {
+        d.sync_time(6, || Some(bad)).unwrap();
+    }
+    assert_eq!(d.snapshot()["desk"]["clockValid"], false);
+    let clock = || Some((1_704_067_200, -12_600));
+    d.sync_time(7, clock).unwrap();
+    let expected = [
+        &[5][..],
+        &1_704_067_200u32.to_le_bytes(),
+        &(-210i16).to_le_bytes(),
+    ]
+    .concat();
+    assert_eq!(recv(&mut peer, &key, 4), expected);
+    peer.shutdown(std::net::Shutdown::Both).unwrap();
+    d.tick(8, 0, false).unwrap();
+    assert_eq!(d.state.route(), Route::Ble);
+    let mut ack = state();
+    ack[2..4].fill(0);
+    ack[11] |= 128;
+    d.event(&[&[2, 9][..], &ack].concat(), 9).unwrap();
+    assert_eq!(d.snapshot()["desk"]["clockValid"], true);
+    d.sync_time(10, clock).unwrap();
+    let frame = d.radio().0.last().unwrap();
+    let n = frame.len() - 16;
+    assert_eq!(&frame[8..n], expected.as_slice());
+    assert_eq!(frame[n..], mac(&session, &frame[2..n])[..16]);
+    d.sync_time(60_010, || panic!("pending management write"))
+        .unwrap();
+    d.event(&[3, 14], 60_011).unwrap();
+    d.sync_time(60_012, || Some((1_704_067_260, 20_700)))
+        .unwrap();
+    assert_eq!(&d.radio().0.last().unwrap()[13..15], &345i16.to_le_bytes());
+}
+
 fn wired(device: &mut Device<'_, Ble>, session: &[u8]) -> (UnixStream, [u8; 32]) {
     wired_via(device, session, |port| port)
 }
@@ -2546,6 +2626,25 @@ mod ownership {
         data[11] |= flags;
         data[32] = 76;
         signed(key, 1, 4, &data)
+    }
+
+    #[test]
+    fn owner_sends_utc_even_with_voice_off_and_no_observers() {
+        let t = Temp::new();
+        let mut server = Server::open(&t.0).unwrap();
+        let (s, status, session) = handshake(false);
+        let mut d = Device::new(Ble::default(), s, &status, Input::Silent("ready"), 9, 0).unwrap();
+        let (mut peer, key) = wired(&mut d, &session);
+        d.state.info(&UTC_CLOCK_INFO);
+        let before = crate::telemetry::local_clock().unwrap();
+        assert_eq!(run(&mut server, &mut d, 5), Step::Continue);
+        let packet = recv(&mut peer, &key, 4);
+        let after = crate::telemetry::local_clock().unwrap();
+        assert_eq!((packet[0], packet.len()), (5, 7));
+        let utc = u32::from_le_bytes(packet[1..5].try_into().unwrap());
+        assert!((before.0..=after.0).contains(&utc));
+        let offset = i32::from(i16::from_le_bytes(packet[5..].try_into().unwrap())) * 60;
+        assert!([before.1, after.1].contains(&offset));
     }
 
     #[test]

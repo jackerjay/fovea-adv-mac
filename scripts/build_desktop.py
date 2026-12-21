@@ -19,7 +19,7 @@ import desktop_recovery
 DESKTOP = ROOT / "desktop"
 STAGE = ROOT / ".build/desktop"
 CONFIG = json.loads((DESKTOP / "tauri.conf.json").read_text())
-BUILD = "52"
+BUILD = "53"
 
 
 def prepare():

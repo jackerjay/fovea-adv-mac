@@ -349,6 +349,7 @@ pub struct Device<'a, R> {
     management_pending: Option<u64>,
     screen_due: u64,
     agent_due: u64,
+    clock_sent: Option<(Route, bool, u64)>,
     open_due: u64,
     changed: bool,
 }
@@ -406,6 +407,7 @@ impl<'a, R: Radio> Device<'a, R> {
             management_pending: None,
             screen_due: 0,
             agent_due: 0,
+            clock_sent: None,
             open_due: now,
             changed: true,
         })
@@ -890,6 +892,61 @@ impl<'a, R: Radio> Device<'a, R> {
         }
         self.agent_due = now + 100;
         Ok(true)
+    }
+    // Independent of the preview lease. Only an authenticated, idle session
+    // may send time. A new owner or a route change gets an immediate sample.
+    pub fn sync_time(
+        &mut self,
+        now: u64,
+        sample: impl FnOnce() -> Option<(u32, i32)>,
+    ) -> Result<()> {
+        let route = self.state.route();
+        let desk = &self.state.data["desk"];
+        let Some(utc) = desk["clockUTC"].as_bool() else {
+            return Ok(()); // Wait for INFO before choosing a wire format.
+        };
+        if self
+            .clock_sent
+            .is_some_and(|(last, mode, due)| last == route && mode == utc && now < due)
+            || (!utc && desk["clockLocal"] != true)
+            || !desk["config"].is_string()
+            || desk["wifiBusy"] == true
+            || self.management_pending.is_some()
+            || !self.state.idle()
+            || !self.idle_for_bridge()
+        {
+            return Ok(());
+        }
+        let Some((epoch @ 1_704_067_200..=4_102_444_799, offset @ -43_200..=50_400)) = sample()
+        else {
+            return Ok(());
+        };
+        let mut packet = [0u8; 7];
+        packet[0] = 5;
+        let body = if utc {
+            if offset % 60 != 0 {
+                return Ok(());
+            }
+            packet[1..5].copy_from_slice(&epoch.to_le_bytes());
+            packet[5..].copy_from_slice(&((offset / 60) as i16).to_le_bytes());
+            &packet[..]
+        } else {
+            let today = (i64::from(epoch) + i64::from(offset)).rem_euclid(86_400) as u32;
+            packet[1..5].copy_from_slice(&today.to_le_bytes());
+            &packet[..5]
+        };
+        if route == Route::Usb {
+            if !self.wire(4, body, now) {
+                return Ok(());
+            }
+        } else {
+            if body.len() + 22 > self.radio.max_write() {
+                return Ok(());
+            }
+            self.send_ble(body, now)?;
+        }
+        self.clock_sent = Some((route, utc, now + 60_000));
+        Ok(())
     }
     pub fn check_clock(&self, now: u64) -> Result<()> {
         if now < self.last

@@ -272,6 +272,9 @@ pub(crate) fn cycle<R: Radio, P: Port + 'static>(
     }
     if !server.installer.active() {
         server.agents.relay(|update| device.relay(update, t))?;
+        if !active && !server.drive.busy() {
+            device.sync_time(t, crate::telemetry::local_clock)?;
+        }
     }
     if let Some(outcome) = device.completion() {
         server.publish(device.snapshot());

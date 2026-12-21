@@ -15,7 +15,7 @@ python3 -m venv .build/dmg
 .build/dmg/bin/python scripts/desktop_dmg.py --without-recovery
 ```
 
-安装包和校验文件位于 `outputs/macos/0.5.0-52-preview-standard/installer/`。有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
+安装包和校验文件位于 `outputs/macos/0.5.0-53-preview-standard/installer/`。有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
 
 ## 0.5.0 · Tauri 2 桌面端
 
@@ -27,6 +27,8 @@ python3 -m venv .build/dmg
 sh scripts/check_desktop.sh
 python3 scripts/build_desktop.py --verify-isolated --archive
 ```
+
+构建 53 修复设备服务漏发校时指令的问题。已配对的 0.4.10 可直接接收当地时间。0.4.11 新增 UTC、时区偏移和时钟状态回读。运行 `cargo test --locked --offline -p fovea-adv-service -p fovea-adv-core clock` 可在后台验证，无需连接硬件。详见[机身时钟协议](outputs/ADV-Status-Protocol-v1.md#0411-机身时钟)。
 
 [构建 47 的预览检查](docs/desktop.md#构建-47-的预览检查)覆盖画面传输中切页和慢窗口停流。无需更新固件。
 

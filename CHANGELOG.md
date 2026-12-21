@@ -6,6 +6,11 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
+### Build 53 · Device clock
+
+- The device service sets the ADV clock when it connects, refreshes it every minute and resyncs after USB and Bluetooth switch. You can leave display preview closed and dictation off.
+- Firmware 0.4.10 receives the Mac's local time. Firmware 0.4.11 also receives UTC and the current local offset, and reports when the clock is ready.
+
 ### Build 52 · Mac menus and window sizing
 
 - Open **About Fovea ADV** from the application menu or Settings. Both open the same panel over the current page. **⌘,** opens Settings.
