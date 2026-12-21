@@ -6,6 +6,11 @@ Mac build numbers and device firmware versions are independent. This history inc
 
 ## 0.5.0 Preview
 
+### Build 54 · Standard Apple Silicon preview
+
+- This build brings the clock, menu and window changes from builds 52 and 53 together in the standard disk image.
+- The Mac can set the clock on firmware 0.4.10. Use firmware 0.4.11 for UTC, the local offset and clock status.
+
 ### Build 53 · Device clock
 
 - The device service sets the ADV clock when it connects, refreshes it every minute and resyncs after USB and Bluetooth switch. You can leave display preview closed and dictation off.

@@ -15,7 +15,7 @@ python3 -m venv .build/dmg
 .build/dmg/bin/python scripts/desktop_dmg.py --without-recovery
 ```
 
-安装包和校验文件位于 `outputs/macos/0.5.0-53-preview-standard/installer/`。有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
+安装包和校验文件位于 `outputs/macos/0.5.0-54-preview-standard/installer/`。有图形会话时可追加 `--verify-isolated` 验证隔离的 WebView 与合成设备。下文中的完整构建命令仅用于已准备校验镜像的开发环境。
 
 ## 0.5.0 · Tauri 2 桌面端
 
